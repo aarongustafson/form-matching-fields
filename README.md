@@ -105,11 +105,15 @@ custom validity, dispatch an `input` or `change` event to request a new comparis
 After a native form reset, matching refreshes in a later task, once the browser
 has restored the field values. Canceled resets leave the current validation
 alone. Each input’s actual form owner is respected, including an external
-`form` attribute.
+`form` attribute. Reset handling also works when the wrapper and form are inside
+an enclosing shadow root.
 
 Disconnecting removes the listeners and mutation observer, cancels pending reset
 work, and clears a mismatch message that the component still owns. It preserves
-other custom errors and leaves the field nodes and values intact. Queued work
+other custom errors and leaves the field nodes, values, and authored restrictions
+intact. To recognize its message on a disabled or readonly input, cleanup briefly
+lifts and restores those attributes (including disabled ancestor fieldsets);
+application mutation observers can see those changes. Queued work
 from an earlier connection cannot restore the component’s error. Reconnection
 compares the current fields again.
 
