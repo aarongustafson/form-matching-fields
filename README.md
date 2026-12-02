@@ -82,7 +82,7 @@ It doesn’t submit the form or check password strength.
 - It only looks at descendant input controls.
 - It only considers text-type inputs: text, email, password, search, tel, and url.
 - An omitted or empty `type` is also eligible; other types and `textarea` elements aren’t.
-- It ignores disabled and readonly fields.
+- It ignores disabled and readonly fields, including inputs disabled by an ancestor fieldset.
 - It always compares the first two eligible fields.
 - It only applies mismatch validation when both fields are non-empty.
 - It pins mismatch validation to the second field.
