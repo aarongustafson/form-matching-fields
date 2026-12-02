@@ -18,18 +18,137 @@
 							"type": {
 								"text": "string"
 							},
-							"description": "Custom mismatch message template with {label_1} and {label_2} placeholders."
+							"attribute": "validation-message",
+							"reflects": true,
+							"description": "Effective mismatch message template; absent or empty uses the default. Assign null, undefined, or an empty string to remove the override. Changes revalidate while connected."
+						},
+						{
+							"kind": "field",
+							"name": "firstFieldLabel",
+							"privacy": "public",
+							"type": { "text": "string" },
+							"attribute": "first-field-label",
+							"reflects": true,
+							"default": "''",
+							"description": "Authored override for the first name in the mismatch message, not an accessible name. Empty means discover the field label, then fall back to Field 1. Null, undefined, or empty removes the override."
+						},
+						{
+							"kind": "field",
+							"name": "secondFieldLabel",
+							"privacy": "public",
+							"type": { "text": "string" },
+							"attribute": "second-field-label",
+							"reflects": true,
+							"default": "''",
+							"description": "Authored override for the second name in the mismatch message, not an accessible name. Empty means discover the field label, then fall back to Field 2. Null, undefined, or empty removes the override."
+						},
+						{
+							"kind": "field",
+							"name": "mismatch",
+							"privacy": "public",
+							"type": { "text": "boolean" },
+							"readonly": true,
+							"default": "false",
+							"description": "Last comparison: two nonempty eligible inputs have unequal exact values, independently of native/custom validity. False before connection, with an incomplete pair, and after disconnect. Silent value assignments require validate()."
+						},
+						{
+							"kind": "method",
+							"name": "validate",
+							"privacy": "public",
+							"return": { "type": { "text": "boolean" } },
+							"description": "Synchronously rebind current fields and labels and apply matching validation. Returns whether the matching rule passes, not native form validity. Does not report validity or move focus. Throws InvalidStateError while disconnected."
+						},
+						{
+							"kind": "method",
+							"name": "render",
+							"privacy": "public",
+							"return": { "type": { "text": "void" } },
+							"description": "Existing rendering method: recreates the shadow stylesheet and slot only; does not refresh field bindings or compare values. Use validate() for comparison."
 						}
 					],
-					"events": [],
+					"events": [
+						{
+							"name": "form-matching-fields:change",
+							"type": {
+								"text": "CustomEvent<{ mismatch: boolean; previousMismatch: boolean }>"
+							},
+							"description": "Host notification after comparison and owned validity updates when mismatch changes: bubbles and composed, not cancelable. Initial connection and disconnection are silent. Includes only boolean snapshots, never compared values."
+						}
+					],
 					"attributes": [
 						{
 							"name": "validation-message",
+							"fieldName": "validationMessage",
 							"type": {
 								"text": "string"
 							},
 							"default": "The fields \u201c{label_1}\u201d and \u201c{label_2}\u201d should match",
 							"description": "Custom mismatch message template with {label_1} and {label_2} placeholders."
+						},
+						{
+							"name": "first-field-label",
+							"fieldName": "firstFieldLabel",
+							"type": { "text": "string" },
+							"default": "",
+							"description": "Nonempty override precedes discovered first-field labels and the Field 1 fallback. Affects validation text, not accessible naming."
+						},
+						{
+							"name": "second-field-label",
+							"fieldName": "secondFieldLabel",
+							"type": { "text": "string" },
+							"default": "",
+							"description": "Nonempty override precedes discovered second-field labels and the Field 2 fallback. Affects validation text, not accessible naming."
+						},
+						{
+							"kind": "javascript-module",
+							"path": "index.js",
+							"exports": [
+								{
+									"kind": "js",
+									"name": "FormMatchingFieldsElement",
+									"declaration": {
+										"name": "FormMatchingFieldsElement",
+										"module": "form-matching-fields.js"
+									}
+								}
+							]
+						},
+						{
+							"kind": "javascript-module",
+							"path": "define.js",
+							"declarations": [
+								{
+									"kind": "function",
+									"name": "defineComponentName",
+									"parameters": [
+										{
+											"name": "tagName",
+											"type": { "text": "string" },
+											"default": "'form-matching-fields'"
+										}
+									],
+									"return": { "type": { "text": "boolean" } },
+									"description": "Existing guarded registration helper. This module calls it on import; the class and main modules do not register."
+								}
+							],
+							"exports": [
+								{
+									"kind": "js",
+									"name": "defineComponentName",
+									"declaration": {
+										"name": "defineComponentName",
+										"module": "define.js"
+									}
+								},
+								{
+									"kind": "custom-element-definition",
+									"name": "form-matching-fields",
+									"declaration": {
+										"name": "FormMatchingFieldsElement",
+										"module": "form-matching-fields.js"
+									}
+								}
+							]
 						}
 					],
 					"superclass": {

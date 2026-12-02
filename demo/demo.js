@@ -16,9 +16,11 @@ export async function enhanceDemos(load) {
 					: form.dataset.nativeError
 				: '';
 		};
-		refreshReportedFeedback.push(() => {
+		const refresh = () => {
 			if (reported) update();
-		});
+		};
+		refreshReportedFeedback.push(refresh);
+		form.addEventListener('form-matching-fields:change', refresh);
 		form.addEventListener(
 			'invalid',
 			() => {

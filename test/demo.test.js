@@ -85,6 +85,26 @@ describe('demo feedback', () => {
 		document.body.innerHTML = '';
 	});
 
+	it('refreshes reported feedback after a matching-state event such as reset', async () => {
+		document.body.innerHTML = `<p data-enhancement-status data-ready="Ready"></p>
+			<form><input><p role="status"></p></form>`;
+		const { enhanceDemos } = await import('../demo/demo.js');
+		await enhanceDemos(() => Promise.resolve());
+		const field = document.querySelector('input');
+		const feedback = document.querySelector('form [role="status"]');
+		field.setCustomValidity('Mismatch');
+		field.dispatchEvent(new Event('invalid'));
+		expect(feedback.textContent).toBe('Mismatch');
+		field.setCustomValidity('');
+		field.dispatchEvent(
+			new CustomEvent('form-matching-fields:change', {
+				bubbles: true,
+				detail: { mismatch: false, previousMismatch: true },
+			}),
+		);
+		expect(feedback.textContent).toBe('');
+	});
+
 	it('refreshes only previously reported feedback after a delayed upgrade changes validity', async () => {
 		document.body.innerHTML = `<p data-enhancement-status data-ready="Ready">Loading</p>
 			<form data-native-error="Check this field."><input required><p role="status"></p></form>
