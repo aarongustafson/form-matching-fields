@@ -98,57 +98,6 @@
 							"type": { "text": "string" },
 							"default": "",
 							"description": "Nonempty override precedes discovered second-field labels and the Field 2 fallback. Affects validation text, not accessible naming."
-						},
-						{
-							"kind": "javascript-module",
-							"path": "index.js",
-							"exports": [
-								{
-									"kind": "js",
-									"name": "FormMatchingFieldsElement",
-									"declaration": {
-										"name": "FormMatchingFieldsElement",
-										"module": "form-matching-fields.js"
-									}
-								}
-							]
-						},
-						{
-							"kind": "javascript-module",
-							"path": "define.js",
-							"declarations": [
-								{
-									"kind": "function",
-									"name": "defineComponentName",
-									"parameters": [
-										{
-											"name": "tagName",
-											"type": { "text": "string" },
-											"default": "'form-matching-fields'"
-										}
-									],
-									"return": { "type": { "text": "boolean" } },
-									"description": "Existing guarded registration helper. This module calls it on import; the class and main modules do not register."
-								}
-							],
-							"exports": [
-								{
-									"kind": "js",
-									"name": "defineComponentName",
-									"declaration": {
-										"name": "defineComponentName",
-										"module": "define.js"
-									}
-								},
-								{
-									"kind": "custom-element-definition",
-									"name": "form-matching-fields",
-									"declaration": {
-										"name": "FormMatchingFieldsElement",
-										"module": "form-matching-fields.js"
-									}
-								}
-							]
 						}
 					],
 					"superclass": {
@@ -162,6 +111,57 @@
 				{
 					"kind": "js",
 					"name": "FormMatchingFieldsElement",
+					"declaration": {
+						"name": "FormMatchingFieldsElement",
+						"module": "form-matching-fields.js"
+					}
+				}
+			]
+		},
+		{
+			"kind": "javascript-module",
+			"path": "index.js",
+			"exports": [
+				{
+					"kind": "js",
+					"name": "FormMatchingFieldsElement",
+					"declaration": {
+						"name": "FormMatchingFieldsElement",
+						"module": "form-matching-fields.js"
+					}
+				}
+			]
+		},
+		{
+			"kind": "javascript-module",
+			"path": "define.js",
+			"declarations": [
+				{
+					"kind": "function",
+					"name": "defineComponentName",
+					"parameters": [
+						{
+							"name": "tagName",
+							"type": { "text": "string" },
+							"default": "'form-matching-fields'"
+						}
+					],
+					"return": { "type": { "text": "boolean" } },
+					"description": "Existing guarded registration helper. This module calls it on import; the class and main modules do not register."
+				}
+			],
+			"exports": [
+				{
+					"kind": "js",
+					"name": "defineComponentName",
+					"declaration": {
+						"name": "defineComponentName",
+						"module": "define.js"
+					}
+				},
+				{
+					"kind": "custom-element-definition",
+					"name": "form-matching-fields",
 					"declaration": {
 						"name": "FormMatchingFieldsElement",
 						"module": "form-matching-fields.js"
