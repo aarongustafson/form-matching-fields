@@ -285,7 +285,7 @@ export class FormMatchingFieldsElement extends HTMLElement {
 	}
 
 	static _isEligibleInput(input) {
-		if (input.disabled || input.readOnly) {
+		if (input.matches(':disabled') || input.readOnly) {
 			return false;
 		}
 

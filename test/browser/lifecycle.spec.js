@@ -192,6 +192,52 @@ test('native reset inside an enclosing shadow root clears owned mismatch validit
 	expect(invalid).toBe(false);
 });
 
+test('disabling a connected fieldset settles and retains queued field changes', async ({
+	page,
+}) => {
+	await mount(
+		page,
+		`<form-matching-fields><fieldset>
+		<input value="one"><input value="two">
+		</fieldset></form-matching-fields>`,
+	);
+	const result = await page.evaluate(async () => {
+		const wrapper = document.querySelector('form-matching-fields');
+		const originalSecond = wrapper.querySelectorAll('input')[1];
+		let forcedStop = false;
+		let deliveries = 0;
+		// Bound a broken implementation's microtask loop so the browser stays responsive.
+		const safety = new MutationObserver(() => {
+			if (++deliveries > 20) {
+				forcedStop = true;
+				safety.disconnect();
+				wrapper.remove();
+			}
+		});
+		safety.observe(wrapper, { attributes: true, subtree: true });
+		wrapper.insertAdjacentHTML(
+			'beforeend',
+			'<input value="three"><input value="four">',
+		);
+		wrapper.querySelector('fieldset').disabled = true;
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		safety.disconnect();
+		const replacementSecond = wrapper.querySelectorAll('input')[3];
+		return {
+			forcedStop,
+			connected: wrapper.isConnected,
+			originalInvalid: originalSecond.validity.customError,
+			replacementInvalid: replacementSecond.validity.customError,
+		};
+	});
+	expect(result).toEqual({
+		forcedStop: false,
+		connected: true,
+		originalInvalid: false,
+		replacementInvalid: true,
+	});
+});
+
 for (const [attribute, onFieldset] of [
 	['disabled', false],
 	['readonly', false],
