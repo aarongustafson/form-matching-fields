@@ -98,7 +98,9 @@ The component does not replace native or existing custom validation:
 - The component only clears a mismatch message that it previously set itself.
 
 Matching runs on connection and on `input` and `change` events from the paired
-fields. The component also refreshes its pair and labels when relevant descendant
+fields. An interaction with another eligible input refreshes the pair, including
+after an external ancestor fieldset becomes enabled. The component also refreshes
+its pair and labels when relevant descendant
 markup changes. If your script assigns a field’s `value` or changes external
 custom validity, call `validate()` to compare without manufacturing an input event.
 
@@ -111,8 +113,9 @@ an enclosing shadow root.
 Disconnecting removes the listeners and mutation observer, cancels pending reset
 work, and clears a mismatch message that the component still owns. It preserves
 other custom errors and leaves the field nodes, values, and authored restrictions
-intact. To recognize its message on a disabled or readonly input, cleanup briefly
-lifts and restores those attributes (including disabled ancestor fieldsets);
+intact. To recognize its message on a validation-barred input, cleanup briefly
+lifts and restores disabled/readonly restrictions (including disabled ancestor
+fieldsets) and hidden/button/reset input types;
 application mutation observers can see those changes. Queued work
 from an earlier connection cannot restore the component’s error. Reconnection
 compares the current fields again.

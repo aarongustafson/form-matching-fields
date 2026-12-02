@@ -26,6 +26,80 @@ async function mount(page, markup) {
 	);
 }
 
+test('rediscovers the pair after an external ancestor fieldset is enabled', async ({
+	page,
+}) => {
+	await mount(
+		page,
+		`<fieldset disabled><form-matching-fields>
+		<input id="first" value="one"><input id="second" value="two">
+		</form-matching-fields></fieldset>`,
+	);
+	await page.locator('fieldset').evaluate((fieldset) => {
+		fieldset.disabled = false;
+	});
+	await page.locator('#first').fill('changed');
+	await expect
+		.poll(() =>
+			page
+				.locator('#second')
+				.evaluate((field) => field.validity.customError),
+		)
+		.toBe(true);
+});
+
+for (const type of ['hidden', 'button', 'reset']) {
+	test(`disconnect cleans ${type} errors without losing values or replacement errors`, async ({
+		page,
+	}) => {
+		await mount(page, '');
+		for (const applicationError of [false, true]) {
+			const result = await page.evaluate(
+				({ type, applicationError }) => {
+					const wrapper = document.createElement(
+						'form-matching-fields',
+					);
+					wrapper.innerHTML =
+						'<input value="first"><input value="second">';
+					document.body.append(wrapper);
+					const [first, second] = wrapper.querySelectorAll('input');
+					first.value = 'edited first';
+					second.value = 'edited second';
+					second.dispatchEvent(new Event('input', { bubbles: true }));
+					second.setAttribute('type', type.toUpperCase());
+					if (applicationError)
+						second.setCustomValidity('Application rule');
+					const snapshot = () => [
+						second.value,
+						second.defaultValue,
+						second.getAttribute('value'),
+						second.getAttribute('type'),
+					];
+					const before = snapshot();
+					wrapper.remove();
+					const preservedState =
+						JSON.stringify(snapshot()) === JSON.stringify(before);
+					second.type = 'text';
+					const afterDisconnect = second.validationMessage;
+					first.value = second.value;
+					document.body.append(wrapper);
+					return {
+						preservedState,
+						afterDisconnect,
+						afterReconnect: second.validationMessage,
+					};
+				},
+				{ type, applicationError },
+			);
+			expect(result).toEqual({
+				preservedState: true,
+				afterDisconnect: applicationError ? 'Application rule' : '',
+				afterReconnect: applicationError ? 'Application rule' : '',
+			});
+		}
+	});
+}
+
 for (const defaults of [
 	['same', 'same'],
 	['', ''],
