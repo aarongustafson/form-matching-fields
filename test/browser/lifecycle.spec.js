@@ -48,6 +48,28 @@ test('rediscovers the pair after an external ancestor fieldset is enabled', asyn
 		.toBe(true);
 });
 
+test('reset rediscovers fields enabled by an external ancestor before any interaction', async ({
+	page,
+}) => {
+	await mount(
+		page,
+		`<form><fieldset disabled><form-matching-fields>
+		<input value="one"><input id="second" value="two">
+		</form-matching-fields></fieldset></form>`,
+	);
+	await page.evaluate(() => {
+		document.querySelector('fieldset').disabled = false;
+		document.querySelector('form').reset();
+	});
+	await expect
+		.poll(() =>
+			page
+				.locator('#second')
+				.evaluate((field) => field.validity.customError),
+		)
+		.toBe(true);
+});
+
 for (const type of ['hidden', 'button', 'reset']) {
 	test(`disconnect cleans ${type} errors without losing values or replacement errors`, async ({
 		page,
