@@ -238,8 +238,14 @@ export class FormMatchingFieldsElement extends HTMLElement {
 	}
 
 	_onFormReset(event) {
-		const { first, second } = this._getEligibleFields();
-		if (event.target !== first?.form && event.target !== second?.form) {
+		const pairs = [this._internals.fields, this._getEligibleFields()];
+		if (
+			!pairs.some(
+				({ first, second }) =>
+					event.target === first?.form ||
+					event.target === second?.form,
+			)
+		) {
 			return;
 		}
 		this._internals.resetEvents.push(event);
@@ -439,7 +445,9 @@ export class FormMatchingFieldsElement extends HTMLElement {
 			{ element: second, name: 'disabled' },
 			{ element: second, name: 'readonly' },
 		];
-		if (['hidden', 'button', 'reset'].includes(second.type)) {
+		const typeBarred = ['hidden', 'button', 'reset'].includes(second.type);
+		const valueAttribute = typeBarred ? second.getAttribute('value') : null;
+		if (typeBarred) {
 			restrictions.push({ element: second, name: 'type' });
 		}
 		for (
@@ -463,6 +471,11 @@ export class FormMatchingFieldsElement extends HTMLElement {
 		} finally {
 			for (const { element, name, value } of authored) {
 				element.setAttribute(name, value);
+			}
+			// Returning to a default-value type can reflect sanitized text into the attribute.
+			if (typeBarred && second.getAttribute('value') !== valueAttribute) {
+				if (valueAttribute === null) second.removeAttribute('value');
+				else second.setAttribute('value', valueAttribute);
 			}
 		}
 	}
