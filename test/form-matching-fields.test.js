@@ -299,4 +299,143 @@ describe('FormMatchingFieldsElement', () => {
 		wrapper.remove();
 		expect(second.validationMessage).toBe('Application rule');
 	});
+
+	it('explicitly compares script-assigned values without native events or focus changes', () => {
+		const host = createFixture(`<form-matching-fields>
+			<input id="first"><input id="second">
+		</form-matching-fields>`);
+		const { wrapper, first, second } = getFields(host);
+		let nativeEvents = 0;
+		wrapper.addEventListener('input', () => nativeEvents++);
+		first.focus();
+		first.value = 'private first value';
+		second.value = 'private second value';
+		expect(wrapper.mismatch).toBe(false);
+		expect(wrapper.validate()).toBe(false);
+		expect(wrapper.mismatch).toBe(true);
+		expect(second.validity.customError).toBe(true);
+		expect(document.activeElement).toBe(first);
+		second.value = first.value;
+		expect(wrapper.validate()).toBe(true);
+		expect(second.validity.customError).toBe(false);
+		expect(nativeEvents).toBe(0);
+	});
+
+	it('emits deduplicated post-comparison flags, but not initialization, disconnect, or entered values', () => {
+		const host = document.createElement('div');
+		host.innerHTML = `<form-matching-fields>
+			<input id="first" value="one"><input id="second" value="two">
+		</form-matching-fields>`;
+		const { wrapper, second } = getFields(host);
+		const events = [];
+		wrapper.addEventListener('form-matching-fields:change', (event) => {
+			events.push(event);
+			expect(second.validity.customError).toBe(event.detail.mismatch);
+			expect(wrapper.mismatch).toBe(event.detail.mismatch);
+		});
+		document.body.append(host);
+		expect(wrapper.mismatch).toBe(true);
+		expect(events).toHaveLength(0);
+		second.value = 'one';
+		dispatchInput(second);
+		wrapper.validate();
+		wrapper.validationMessage = 'Different wording';
+		expect(events).toHaveLength(1);
+		expect(events[0].detail).toEqual({
+			mismatch: false,
+			previousMismatch: true,
+		});
+		expect(events[0].bubbles).toBe(true);
+		expect(events[0].composed).toBe(true);
+		expect(events[0].cancelable).toBe(false);
+		wrapper.remove();
+		expect(wrapper.mismatch).toBe(false);
+		expect(events).toHaveLength(1);
+	});
+
+	it('keeps mismatch separate from native and application validity', () => {
+		const host = createFixture(`<form-matching-fields>
+			<input id="first" type="email" value="one@example.com">
+			<input id="second" type="email" value="not-an-email">
+		</form-matching-fields>`);
+		const { wrapper, first, second } = getFields(host);
+		expect(wrapper.validate()).toBe(false);
+		expect(wrapper.mismatch).toBe(true);
+		expect(second.validity.typeMismatch).toBe(true);
+		expect(second.validity.customError).toBe(false);
+		second.setCustomValidity('Application rule');
+		second.value = first.value;
+		expect(wrapper.validate()).toBe(true);
+		expect(wrapper.mismatch).toBe(false);
+		expect(second.validationMessage).toBe('Application rule');
+	});
+
+	it('refreshes current field and label bindings when validation is requested', () => {
+		const host = createFixture(`<form-matching-fields>
+			<input id="first" value="one"><input id="second" value="two">
+		</form-matching-fields>`);
+		const { wrapper, second } = getFields(host);
+		const replacement = document.createElement('input');
+		replacement.value = 'three';
+		replacement.setAttribute('aria-label', 'Replacement');
+		second.replaceWith(replacement);
+		expect(wrapper.validate()).toBe(false);
+		expect(second.validity.customError).toBe(false);
+		expect(replacement.validationMessage).toContain('Replacement');
+	});
+
+	it('reactively localizes message label overrides without changing accessible labels', () => {
+		const host =
+			createFixture(`<form-matching-fields validation-message="{label_1} / {label_2}">
+			<label for="first">Original</label><input id="first" value="one">
+			<label for="second">Confirmation</label><input id="second" value="two">
+		</form-matching-fields>`);
+		const { wrapper, first, second } = getFields(host);
+		wrapper.firstFieldLabel = 'Primero';
+		wrapper.setAttribute('second-field-label', 'Segundo');
+		expect(second.validationMessage).toBe('Primero / Segundo');
+		expect(first.labels[0].textContent).toBe('Original');
+		wrapper.firstFieldLabel = null;
+		wrapper.secondFieldLabel = '';
+		expect(second.validationMessage).toBe('Original / Confirmation');
+	});
+
+	it('inserts label text literally without replacement tokens or recursive placeholders', () => {
+		const host =
+			createFixture(`<form-matching-fields validation-message="{label_1} / {label_2}">
+			<input id="first" value="one"><input id="second" value="two">
+		</form-matching-fields>`);
+		const { wrapper, second } = getFields(host);
+		wrapper.firstFieldLabel = '$& {label_2}';
+		wrapper.secondFieldLabel = '$$ Confirmation';
+		expect(second.validationMessage).toBe('$& {label_2} / $$ Confirmation');
+	});
+
+	it('replays localization properties assigned before definition', () => {
+		const wrapper = document.createElement('delayed-matching-fields');
+		wrapper.validationMessage = '{label_1} / {label_2}';
+		wrapper.firstFieldLabel = 'Premier';
+		wrapper.secondFieldLabel = 'Deuxième';
+		wrapper.innerHTML = '<input value="one"><input value="two">';
+		document.body.append(wrapper);
+		customElements.define(
+			'delayed-matching-fields',
+			class extends FormMatchingFieldsElement {},
+		);
+		expect(wrapper.querySelectorAll('input')[1].validationMessage).toBe(
+			'Premier / Deuxième',
+		);
+		expect(wrapper.getAttribute('first-field-label')).toBe('Premier');
+	});
+
+	it('rejects explicit validation while disconnected without applying an error', () => {
+		const wrapper = document.createElement('form-matching-fields');
+		wrapper.innerHTML = '<input value="one"><input value="two">';
+		expect(() => wrapper.validate()).toThrow(
+			expect.objectContaining({ name: 'InvalidStateError' }),
+		);
+		expect(wrapper.querySelectorAll('input')[1].validity.customError).toBe(
+			false,
+		);
+	});
 });

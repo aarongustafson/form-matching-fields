@@ -19,10 +19,17 @@ const DEFAULT_VALIDATION_MESSAGE =
  *
  * @element form-matching-fields
  * @attr {string} validation-message - Custom message template with {label_1} and {label_2} placeholders.
+ * @attr {string} first-field-label - Override the first field's name in the mismatch message.
+ * @attr {string} second-field-label - Override the second field's name in the mismatch message.
+ * @fires {CustomEvent<{mismatch: boolean, previousMismatch: boolean}>} form-matching-fields:change - A completed mismatch-state transition; never includes compared values.
  */
 export class FormMatchingFieldsElement extends HTMLElement {
 	static get observedAttributes() {
-		return ['validation-message'];
+		return [
+			'validation-message',
+			'first-field-label',
+			'second-field-label',
+		];
 	}
 
 	constructor() {
@@ -45,6 +52,8 @@ export class FormMatchingFieldsElement extends HTMLElement {
 			connectionVersion: 0,
 			resetTimer: null,
 			resetEvents: [],
+			mismatch: false,
+			emitChanges: false,
 		};
 
 		this._onFieldInteraction = this._onFieldInteraction.bind(this);
@@ -56,6 +65,8 @@ export class FormMatchingFieldsElement extends HTMLElement {
 
 	connectedCallback() {
 		this._upgradeProperty('validationMessage');
+		this._upgradeProperty('firstFieldLabel');
+		this._upgradeProperty('secondFieldLabel');
 		this.render();
 		this._refreshFieldBindings();
 		this.addEventListener('input', this._onFieldInteraction);
@@ -78,9 +89,12 @@ export class FormMatchingFieldsElement extends HTMLElement {
 				'for',
 			],
 		});
+		this._internals.emitChanges = true;
 	}
 
 	disconnectedCallback() {
+		this._internals.emitChanges = false;
+		this._internals.mismatch = false;
 		this.removeEventListener('input', this._onFieldInteraction);
 		this.removeEventListener('change', this._onFieldInteraction);
 		this._mutationObserver.disconnect();
@@ -98,12 +112,13 @@ export class FormMatchingFieldsElement extends HTMLElement {
 		this._internals.fields = { first: null, second: null };
 	}
 
-	attributeChangedCallback(name, oldValue, newValue) {
+	attributeChangedCallback(_name, oldValue, newValue) {
 		if (oldValue === newValue) {
 			return;
 		}
 
-		if (name === 'validation-message' && this._internals.isRendered) {
+		if (this._internals.isRendered) {
+			this._cacheFieldLabels();
 			this._validateFields();
 		}
 	}
@@ -137,6 +152,49 @@ export class FormMatchingFieldsElement extends HTMLElement {
 		} else {
 			this.setAttribute('validation-message', value);
 		}
+	}
+
+	get firstFieldLabel() {
+		return this.getAttribute('first-field-label') || '';
+	}
+
+	set firstFieldLabel(value) {
+		if (value === null || value === undefined || value === '') {
+			this.removeAttribute('first-field-label');
+		} else {
+			this.setAttribute('first-field-label', value);
+		}
+	}
+
+	get secondFieldLabel() {
+		return this.getAttribute('second-field-label') || '';
+	}
+
+	set secondFieldLabel(value) {
+		if (value === null || value === undefined || value === '') {
+			this.removeAttribute('second-field-label');
+		} else {
+			this.setAttribute('second-field-label', value);
+		}
+	}
+
+	get mismatch() {
+		return this._internals.mismatch;
+	}
+
+	/**
+	 * Rebind and compare current fields without reporting validity or moving focus.
+	 * @returns {boolean} Whether the matching rule passes, not full native validity.
+	 */
+	validate() {
+		if (!this.isConnected) {
+			throw new DOMException(
+				'Connect the component before validating.',
+				'InvalidStateError',
+			);
+		}
+		this._refreshFieldBindings();
+		return !this.mismatch;
 	}
 
 	render() {
@@ -287,9 +345,14 @@ export class FormMatchingFieldsElement extends HTMLElement {
 	_cacheFieldLabels() {
 		const { first, second } = this._internals.fields;
 		this._internals.labels = {
-			first: FormMatchingFieldsElement._getFieldLabel(first) || 'Field 1',
+			first:
+				this.firstFieldLabel ||
+				FormMatchingFieldsElement._getFieldLabel(first) ||
+				'Field 1',
 			second:
-				FormMatchingFieldsElement._getFieldLabel(second) || 'Field 2',
+				this.secondFieldLabel ||
+				FormMatchingFieldsElement._getFieldLabel(second) ||
+				'Field 2',
 		};
 	}
 
@@ -303,6 +366,29 @@ export class FormMatchingFieldsElement extends HTMLElement {
 	}
 
 	_validateFields() {
+		const previousMismatch = this.mismatch;
+		const { first, second } = this._internals.fields;
+		const mismatch = Boolean(
+			first &&
+			second &&
+			first.value !== '' &&
+			second.value !== '' &&
+			first.value !== second.value,
+		);
+		this._internals.mismatch = mismatch;
+		this._syncMismatchMessage();
+		if (this._internals.emitChanges && mismatch !== previousMismatch) {
+			this.dispatchEvent(
+				new CustomEvent('form-matching-fields:change', {
+					bubbles: true,
+					composed: true,
+					detail: { mismatch, previousMismatch },
+				}),
+			);
+		}
+	}
+
+	_syncMismatchMessage() {
 		const { first, second } = this._internals.fields;
 		if (!first || !second) {
 			this._internals.lastAppliedMessage = '';
@@ -425,9 +511,10 @@ export class FormMatchingFieldsElement extends HTMLElement {
 		const label1 = labels.first || 'Field 1';
 		const label2 = labels.second || 'Field 2';
 
-		return this.validationMessage
-			.replaceAll('{label_1}', label1)
-			.replaceAll('{label_2}', label2);
+		return this.validationMessage.replace(
+			/\{label_([12])\}/g,
+			(_placeholder, field) => (field === '1' ? label1 : label2),
+		);
 	}
 
 	static _getFieldLabel(field) {

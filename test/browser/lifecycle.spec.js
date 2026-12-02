@@ -307,6 +307,96 @@ test('queued mutation work cannot restore a component error after disconnect', a
 	expect(invalid).toBe(false);
 });
 
+test('explicit comparison crosses a shadow boundary with flags only and preserves focus', async ({
+	page,
+}) => {
+	await mount(page, '');
+	const result = await page.evaluate(() => {
+		const container = document.createElement('div');
+		const root = container.attachShadow({ mode: 'open' });
+		root.innerHTML = `<form-matching-fields>
+			<input type="password" value="private first">
+			<input type="password" value="private second">
+			</form-matching-fields>`;
+		const wrapper = root.querySelector('form-matching-fields');
+		const [first, second] = wrapper.querySelectorAll('input');
+		const events = [];
+		document.addEventListener('form-matching-fields:change', (event) => {
+			events.push({
+				detail: event.detail,
+				bubbles: event.bubbles,
+				composed: event.composed,
+				cancelable: event.cancelable,
+				mismatch: wrapper.mismatch,
+				invalid: second.validity.customError,
+			});
+		});
+		document.body.append(container);
+		const initializedSilently = events.length === 0 && wrapper.mismatch;
+		first.focus();
+		second.value = first.value;
+		const passes = wrapper.validate();
+		wrapper.validate();
+		const retainedFocus = root.activeElement === first;
+		container.remove();
+		return { initializedSilently, passes, retainedFocus, events };
+	});
+	expect(result).toEqual({
+		initializedSilently: true,
+		passes: true,
+		retainedFocus: true,
+		events: [
+			{
+				detail: { mismatch: false, previousMismatch: true },
+				bubbles: true,
+				composed: true,
+				cancelable: false,
+				mismatch: false,
+				invalid: false,
+			},
+		],
+	});
+});
+
+test('native reset commits matching state and validity before its change event', async ({
+	page,
+}) => {
+	await mount(
+		page,
+		`<form><form-matching-fields>
+		<input value="same"><input value="same">
+		</form-matching-fields></form>`,
+	);
+	const events = await page.evaluate(async () => {
+		const wrapper = document.querySelector('form-matching-fields');
+		const [first, second] = wrapper.querySelectorAll('input');
+		const events = [];
+		wrapper.addEventListener('form-matching-fields:change', (event) => {
+			events.push({
+				detail: event.detail,
+				mismatch: wrapper.mismatch,
+				invalid: second.validity.customError,
+			});
+		});
+		first.value = 'changed';
+		wrapper.validate();
+		document.querySelector('form').reset();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		return events;
+	});
+	expect(events).toEqual([
+		{
+			detail: { mismatch: true, previousMismatch: false },
+			mismatch: true,
+			invalid: true,
+		},
+		{
+			detail: { mismatch: false, previousMismatch: true },
+			mismatch: false,
+			invalid: false,
+		},
+	]);
+});
 test('native reset inside an enclosing shadow root clears owned mismatch validity', async ({
 	page,
 }) => {

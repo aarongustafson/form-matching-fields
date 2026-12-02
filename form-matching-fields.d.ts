@@ -1,9 +1,16 @@
+export interface FormMatchingFieldsChangeDetail {
+	readonly mismatch: boolean;
+	readonly previousMismatch: boolean;
+}
+
 /**
  * FormMatchingFieldsElement - Web component that automatically adds validation rules that ensure the values of descendent fields match.
  *
  * @element form-matching-fields
  *
  * @attr {string} validation-message - Custom message template with {label_1} and {label_2} placeholders.
+ * @attr {string} first-field-label - Override the first message label, not its accessible name.
+ * @attr {string} second-field-label - Override the second message label, not its accessible name.
  */
 export class FormMatchingFieldsElement extends HTMLElement {
 	/**
@@ -31,6 +38,8 @@ export class FormMatchingFieldsElement extends HTMLElement {
 		connectionVersion: number;
 		resetTimer: ReturnType<typeof setTimeout> | null;
 		resetEvents: Event[];
+		mismatch: boolean;
+		emitChanges: boolean;
 	};
 
 	private readonly _mutationObserver: MutationObserver;
@@ -74,6 +83,20 @@ export class FormMatchingFieldsElement extends HTMLElement {
 	get validationMessage(): string;
 	set validationMessage(value: string | null | undefined);
 
+	get firstFieldLabel(): string;
+	set firstFieldLabel(value: string | null | undefined);
+	get secondFieldLabel(): string;
+	set secondFieldLabel(value: string | null | undefined);
+
+	/** Last computed mismatch; false before connection and after disconnection. */
+	readonly mismatch: boolean;
+
+	/**
+	 * Rebind and compare current fields; not full native form validity.
+	 * @throws {DOMException} InvalidStateError when disconnected.
+	 */
+	validate(): boolean;
+
 	/**
 	 * Renders the component's shadow DOM content
 	 */
@@ -91,9 +114,20 @@ export class FormMatchingFieldsElement extends HTMLElement {
 	private _cacheFieldLabels(): void;
 	private static _isEligibleInput(input: HTMLInputElement): boolean;
 	private _validateFields(): void;
+	private _syncMismatchMessage(): void;
 	private _hasOwnMismatchMessage(second: HTMLInputElement): boolean;
 	private _clearOwnMismatchMessage(second: HTMLInputElement): void;
 	private static _hasNativeConstraintError(field: HTMLInputElement): boolean;
 	private _formatValidationMessage(): string;
 	private static _getFieldLabel(field: HTMLInputElement): string;
+}
+
+declare global {
+	interface HTMLElementEventMap {
+		'form-matching-fields:change': CustomEvent<FormMatchingFieldsChangeDetail>;
+	}
+
+	interface HTMLElementTagNameMap {
+		'form-matching-fields': FormMatchingFieldsElement;
+	}
 }

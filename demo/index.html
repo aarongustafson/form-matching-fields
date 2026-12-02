@@ -250,7 +250,10 @@
 					Set <code>validation-message</code> to use your
 					application’s vocabulary. <code>{label_1}</code> and
 					<code>{label_2}</code>
-					become the field labels, not their values. See the
+					become the field labels, not their values. Here,
+					<code>first-field-label</code> and
+					<code>second-field-label</code> give those names different
+					wording without changing the inputs’ visible labels. See the
 					<a href="../README.md#message-label-resolution"
 						>label reference</a
 					>
@@ -271,7 +274,10 @@
 								<pre
 									aria-label="Custom mismatch copy code 3"
 									tabindex="0"
-								><code><mark>&lt;form-matching-fields validation-message="Please make sure {label_2} matches {label_1}."&gt;</mark>
+								><code><mark>&lt;form-matching-fields
+  validation-message="Please make sure {label_2} matches {label_1}."
+  first-field-label="your email address"
+  second-field-label="the confirmation"&gt;</mark>
   &lt;label for="email-custom"&gt;Email&lt;/label&gt;
   &lt;input id="email-custom" type="email" required /&gt;
 
@@ -287,6 +293,8 @@
 								>
 									<form-matching-fields
 										validation-message="Please make sure {label_2} matches {label_1}."
+										first-field-label="your email address"
+										second-field-label="the confirmation"
 									>
 										<label for="email-custom">Email</label>
 										<input

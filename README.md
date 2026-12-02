@@ -104,7 +104,7 @@ the current pair and retains tracked form owners while fields are disabled.
 The component also refreshes
 its pair and labels when relevant descendant
 markup changes. If your script assigns a field’s `value` or changes external
-custom validity, dispatch an `input` or `change` event to request a new comparison.
+custom validity, call `validate()` to compare without manufacturing an input event.
 
 After a native form reset, matching refreshes in a later task, once the browser
 has restored the field values. Canceled resets leave the current validation
@@ -125,39 +125,92 @@ compares the current fields again.
 
 ## Attributes
 
-| Attribute            | Type     | Default                                               | Description                                                                                         |
-| -------------------- | -------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `validation-message` | `string` | `The fields “{label_1}” and “{label_2}” should match` | Custom mismatch message template. Supports placeholder replacement for `{label_1}` and `{label_2}`. |
+| Attribute            | Property            | Default                                               | Description                                                                        |
+| -------------------- | ------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `validation-message` | `validationMessage` | `The fields “{label_1}” and “{label_2}” should match` | Mismatch message template, with `{label_1}` and `{label_2}` placeholders.          |
+| `first-field-label`  | `firstFieldLabel`   | No override                                           | First name inserted into the message. Doesn’t change the input’s accessible name.  |
+| `second-field-label` | `secondFieldLabel`  | No override                                           | Second name inserted into the message. Doesn’t change the input’s accessible name. |
 
 ## Properties
 
-| Property            | Type     | Description                                                                                                                   |
-| ------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `validationMessage` | `string` | Reads and writes `validation-message`. Assigning `null`, `undefined`, or `''` removes the attribute and restores the default. |
+The three string properties reflect their attributes. Assigning `null`,
+`undefined`, or `''` removes an override. Changes refresh labels and matching
+validation while connected. Properties assigned before definition are replayed
+when the component connects; there’s no separate property-only configuration.
 
-An absent or empty `validation-message` uses the default. Changing it updates
-matching validation. The property and attribute share the same configuration;
-there’s no separate property override.
+An absent or empty `validation-message` uses the default. `validationMessage`
+reads the effective template; `firstFieldLabel` and `secondFieldLabel` read the
+authored overrides, or `''` when absent, rather than the discovered labels.
+
+The read-only boolean `mismatch` reports the last comparison: `true` means two
+nonempty eligible inputs have different exact values. A missing or empty pair
+isn’t a mismatch. It starts as `false`, is computed on connection, and returns
+to `false` on disconnection. Silent `.value` assignments need `validate()` or a
+native interaction before this state updates.
+
+This state describes only matching, not full validity. Two equal email values
+can still fail the browser’s format check; a mismatch can also exist while
+another error takes precedence.
 
 ## Message Label Resolution
 
 When replacing `{label_1}` and `{label_2}`, labels are resolved in this order:
 
-1. Text from the first associated label in `input.labels` (an explicit or wrapping label)
-2. Closest wrapping `<label>` text
-3. `aria-label`
-4. `name`
-5. `id`
+1. A nonempty `first-field-label` or `second-field-label` override
+2. Text from the first associated label in `input.labels` (an explicit or wrapping label)
+3. Closest wrapping `<label>` text
+4. `aria-label`
+5. `name`
+6. `id`
 
 If none supplies text, the component uses `Field 1` or `Field 2`. These fallbacks
 aren’t accessible names: author meaningful labels for both inputs. The component
-uses label text in its message, not the entered values.
+uses label text in its message, not the entered values. Names are inserted as
+literal text; placeholder-like text inside a label isn’t expanded again.
 
 ## Methods and events
 
-The component adds no validation command or custom event. Use the form’s native
+### `validate()`
+
+Synchronously rediscovers the current eligible fields and labels, compares their
+values, and updates matching validity. Returns `true` when the matching rule
+passes, **not** when all native constraints pass. It doesn’t move focus, open
+browser feedback, or dispatch native `input` or `change` events.
+
+```javascript
+const matching = document.querySelector('form-matching-fields');
+const matches = matching.validate();
+```
+
+Call it on a connected component; otherwise it throws an `InvalidStateError`
+`DOMException`. Use the form’s native
 [`checkValidity()` and `reportValidity()`](https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Constraint_validation)
-methods to check constraints or show browser feedback. The exported
+methods to check all constraints or show browser feedback.
+
+### `form-matching-fields:change`
+
+Emitted on the host after the computed `mismatch` changes and the component has
+updated its validity message. It bubbles, crosses shadow boundaries, and isn’t
+cancelable. Its detail is `{ mismatch, previousMismatch }`: two boolean snapshots,
+never field values. Repeated comparisons with unchanged state emit nothing.
+Initial connection and disconnection are silent.
+
+```javascript
+matching.addEventListener('form-matching-fields:change', (event) => {
+  console.log(event.detail.mismatch, event.detail.previousMismatch);
+});
+```
+
+A reset can emit after its later-task comparison. Changing wording alone doesn’t
+emit, but any comparison can discover silently changed values. The event isn’t a
+substitute for native form validation or a notification of every keystroke.
+
+### Rendering and registration
+
+The existing `render()` method recreates the shadow stylesheet and slot; it
+doesn’t refresh bindings or compare values. Use `validate()` for comparison.
+
+The exported
 `defineComponentName(tagName = 'form-matching-fields')` helper in `define.js`
 registers the class if the tag isn’t already defined. Importing that module calls
 the helper; it returns `false` without a browser custom element registry and
@@ -175,6 +228,8 @@ for native email constraints alongside matching.
 ```html
 <form-matching-fields
   validation-message="Please make sure {label_2} matches {label_1}."
+  first-field-label="your email address"
+  second-field-label="the confirmation"
 >
   <label for="email">Email</label>
   <input id="email" type="email" required />
@@ -186,7 +241,9 @@ for native email constraints alongside matching.
 
 ### Localized (Hindi) Message
 
-Translate `validation-message` and both field labels together. The
+Translate `validation-message` and both field labels together. If the names
+inserted into the message need different wording, set `first-field-label` and
+`second-field-label` too; those overrides don’t label the inputs. The
 [Hindi example](https://aarongustafson.github.io/form-matching-fields/demo/#hindi-mismatch-message)
 also translates the submit label and the demo’s persistent feedback.
 
@@ -209,7 +266,8 @@ or an authored reminder to check native constraints. The helper doesn’t copy
 native browser messages, which can include entered values, into the page.
 It writes messages with `textContent` and doesn’t move focus or suppress the
 browser’s validation popup. If a form has already reported an error while the component loads,
-its feedback refreshes after upgrade applies matching validation. An independent
+its feedback refreshes after upgrade applies matching validation and on later
+matching-state events, including reset recovery. An independent
 inline submit guard prevents navigation even if the demo helper fails to load;
 the page then shows the authored failure and recovery guidance.
 The Hindi example authors its labels, mismatch message, and
