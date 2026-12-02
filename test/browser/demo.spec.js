@@ -1,7 +1,9 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { test, expect } from '@playwright/test';
 import { readDemoStyles } from './demo-fixture.js';
+
+test.use({ trace: 'retain-on-failure', screenshot: 'only-on-failure' });
 
 test.beforeEach(async ({ page }) => {
 	await page.addInitScript(() => {
@@ -530,34 +532,139 @@ test('delayed upgrade preserves entered values and native focus', async ({
 	);
 });
 
-for (const name of pages) {
-	test(`${name}: failed helper import prevents navigation and preserves entries`, async ({
-		page,
-	}) => {
-		await page.route('**/demo/demo.js', (route) => route.abort());
-		await page.goto(`/demo/${name}`);
-		let navigations = 0;
-		page.on('framenavigated', (frame) => {
-			if (frame === page.mainFrame()) navigations++;
+test.describe('helper import failure', () => {
+	test.beforeEach(async ({ page }) => {
+		await page.addInitScript(() => {
+			const events = [];
+			const identify = (element) =>
+				element instanceof Element
+					? { tag: element.localName, id: element.id }
+					: null;
+			for (const type of [
+				'pointerdown',
+				'pointerup',
+				'click',
+				'invalid',
+				'submit',
+				'focusin',
+				'focusout',
+				'tabbed-interface:change',
+			]) {
+				document.addEventListener(
+					type,
+					(event) => {
+						const entry = {
+							time: performance.now(),
+							type,
+							target: identify(event.target),
+							active: identify(document.activeElement),
+							trusted: event.isTrusted,
+							defaultPreventedAtCapture: event.defaultPrevented,
+							x: event.clientX,
+							y: event.clientY,
+						};
+						events.push(entry);
+						if (events.length > 100) events.shift();
+					},
+					true,
+				);
+			}
+			window.demoFocusDiagnostics = () => {
+				const form = document.querySelector('form');
+				const button = form?.querySelector('button');
+				const rectangle = button?.getBoundingClientRect();
+				const tabs = form?.closest('tabbed-interface');
+				return {
+					events,
+					active: identify(document.activeElement),
+					focusedDocument: document.hasFocus(),
+					visibility: document.visibilityState,
+					viewport: {
+						width: innerWidth,
+						height: innerHeight,
+						scrollX,
+						scrollY,
+					},
+					button: rectangle?.toJSON(),
+					fields: [...(form?.querySelectorAll('input') ?? [])].map(
+						(field) => ({
+							...identify(field),
+							willValidate: field.willValidate,
+							valid: field.validity.valid,
+							valueMissing: field.validity.valueMissing,
+							customError: field.validity.customError,
+						}),
+					),
+					registered: Boolean(
+						customElements.get('form-matching-fields'),
+					),
+					tabs: tabs && {
+						defined: tabs.matches(':defined'),
+						presentation: tabs.getAttribute('presentation'),
+						layout: tabs.layout,
+						controlsHidden: document.querySelector(
+							'#demo-tabs-controls',
+						)?.hidden,
+					},
+					enhancementStatus: document.querySelector(
+						'[data-enhancement-status]',
+					)?.textContent,
+				};
+			};
 		});
-		const form = page.locator('form').first();
-		await form.locator('button').click();
-		await expect(form.locator('input').first()).toBeFocused();
-		await form.locator('input').first().fill('keep first');
-		await form.locator('input').nth(1).fill('keep second');
-		await form.locator('input').nth(1).press('Enter');
-		await expect(form.locator('input').first()).toHaveValue('keep first');
-		await expect(form.locator('input').nth(1)).toHaveValue('keep second');
-		expect(navigations).toBe(0);
-		await expect(form.locator('input').nth(1)).toBeFocused();
-		await expect(page.locator('[data-enhancement-status]')).toContainText(
-			'could not load',
-		);
-		await expect(page.locator('[data-enhancement-status]')).toContainText(
-			'Reload',
-		);
 	});
-}
+
+	test.afterEach(async ({ page }, testInfo) => {
+		if (testInfo.status === testInfo.expectedStatus || page.isClosed())
+			return;
+		const path = testInfo.outputPath('native-focus-context.json');
+		await writeFile(
+			path,
+			JSON.stringify(
+				await page.evaluate(() => window.demoFocusDiagnostics()),
+				null,
+				2,
+			),
+		);
+		await testInfo.attach('native-focus-context', {
+			path,
+			contentType: 'application/json',
+		});
+	});
+
+	for (const name of pages) {
+		test(`${name}: failed helper import prevents navigation and preserves entries`, async ({
+			page,
+		}) => {
+			await page.route('**/demo/demo.js', (route) => route.abort());
+			await page.goto(`/demo/${name}`);
+			let navigations = 0;
+			page.on('framenavigated', (frame) => {
+				if (frame === page.mainFrame()) navigations++;
+			});
+			const form = page.locator('form').first();
+			await form.locator('button').click();
+			await expect(form.locator('input').first()).toBeFocused();
+			await form.locator('input').first().fill('keep first');
+			await form.locator('input').nth(1).fill('keep second');
+			await form.locator('input').nth(1).press('Enter');
+			await expect(form.locator('input').first()).toHaveValue(
+				'keep first',
+			);
+			await expect(form.locator('input').nth(1)).toHaveValue(
+				'keep second',
+			);
+			expect(navigations).toBe(0);
+			await expect(form.locator('input').nth(1)).toBeFocused();
+			await expect(
+				page.locator('[data-enhancement-status]'),
+			).toContainText('could not load');
+			await expect(
+				page.locator('[data-enhancement-status]'),
+			).toContainText('Reload');
+		});
+	}
+});
 
 test('malformed fixture URL is rejected without terminating the server', async ({
 	request,

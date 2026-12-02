@@ -319,6 +319,14 @@ PORT=3010 node scripts/serve.js
 # Then open http://127.0.0.1:3010/demo/index.html
 ```
 
+Demo browser failures retain a Playwright trace and screenshot under
+`test-results/`. Helper-import failure tests also write `native-focus-context.json`
+with pointer, validation, and focus event order, current layout, and validity
+flags—not field values. CI uploads browser failure evidence for seven days.
+The intermittent WebKit focus failure is still under investigation in
+[#18](https://github.com/aarongustafson/form-matching-fields/issues/18);
+capturing diagnostics doesn’t establish its cause or resolution.
+
 ## License
 
 MIT © [Aaron Gustafson](https://www.aaron-gustafson.com/)
