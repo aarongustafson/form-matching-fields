@@ -4,6 +4,9 @@ import { test, expect } from '@playwright/test';
 import { readDemoStyles } from './demo-fixture.js';
 
 test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('web-component-demo-tabs', 'off');
+	});
 	await page.route(
 		'https://cdn.jsdelivr.net/npm/microlighter@2.2.0/dist/**',
 		(route) => route.abort(),
@@ -183,7 +186,7 @@ for (const name of pages) {
 		expect(
 			await fields.nth(1).evaluate((field) => field.validity.customError),
 		).toBe(false);
-		const hindi = page.locator('form[lang="hi"]');
+		const hindi = page.locator('.demo[lang="hi"] form');
 		await hindi.locator('input').first().fill('एक');
 		await hindi.locator('input').nth(1).fill('दो');
 		await hindi.locator('button').click();
@@ -241,17 +244,19 @@ for (const name of pages) {
 		page,
 	}) => {
 		await demo(page, name);
-		const ids = await page
-			.locator('[id]')
-			.evaluateAll((elements) => elements.map((element) => element.id));
-		expect(new Set(ids).size).toBe(ids.length);
+		const ids = await page.evaluate(() =>
+			[...document.querySelectorAll('[id]')].map((element) => element.id),
+		);
+		expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual(
+			[],
+		);
 		const blocks = page.locator('.demo-section');
 		for (const block of await blocks.all()) {
 			const id = await block.getAttribute('id');
 			expect(id).toBeTruthy();
 			await page.goto(`/demo/${name}#${id}`);
 			await expect(block).toBeInViewport();
-			await expect(block.locator('h2, h3')).toBeVisible();
+			await expect(block.locator(':scope > :is(h2, h3)')).toBeVisible();
 		}
 		let navigations = 0;
 		page.on('framenavigated', (frame) => {
