@@ -70,14 +70,51 @@ test('reset rediscovers fields enabled by an external ancestor before any intera
 		.toBe(true);
 });
 
+test('reset retains tracked owners while an external fieldset disables the pair', async ({
+	page,
+}) => {
+	await mount(
+		page,
+		`<form><fieldset><form-matching-fields>
+		<input id="first" value="same"><input id="second" value="same">
+		</form-matching-fields></fieldset></form>`,
+	);
+	await page.locator('#first').fill('changed');
+	expect(
+		await page
+			.locator('#second')
+			.evaluate((field) => field.validity.customError),
+	).toBe(true);
+	await page.evaluate(async () => {
+		const fieldset = document.querySelector('fieldset');
+		fieldset.disabled = true;
+		document.querySelector('form').reset();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		fieldset.disabled = false;
+	});
+	await expect(page.locator('#first')).toHaveValue('same');
+	await expect
+		.poll(() =>
+			page
+				.locator('#second')
+				.evaluate((field) => field.validity.customError),
+		)
+		.toBe(false);
+});
+
 for (const type of ['hidden', 'button', 'reset']) {
 	test(`disconnect cleans ${type} errors without losing values or replacement errors`, async ({
 		page,
 	}) => {
 		await mount(page, '');
-		for (const applicationError of [false, true]) {
+		for (const [applicationError, dirty] of [
+			[false, false],
+			[true, false],
+			[false, true],
+			[true, true],
+		]) {
 			const result = await page.evaluate(
-				({ type, applicationError }) => {
+				({ type, applicationError, dirty }) => {
 					const wrapper = document.createElement(
 						'form-matching-fields',
 					);
@@ -85,10 +122,15 @@ for (const type of ['hidden', 'button', 'reset']) {
 						'<input value="first"><input value="second">';
 					document.body.append(wrapper);
 					const [first, second] = wrapper.querySelectorAll('input');
-					first.value = 'edited first';
-					second.value = 'edited second';
-					second.dispatchEvent(new Event('input', { bubbles: true }));
+					if (dirty) {
+						first.value = 'edited first';
+						second.value = 'edited second';
+						second.dispatchEvent(
+							new Event('input', { bubbles: true }),
+						);
+					}
 					second.setAttribute('type', type.toUpperCase());
+					second.value = 'line one\nline two\r\nline three';
 					if (applicationError)
 						second.setCustomValidity('Application rule');
 					const snapshot = () => [
@@ -111,7 +153,7 @@ for (const type of ['hidden', 'button', 'reset']) {
 						afterReconnect: second.validationMessage,
 					};
 				},
-				{ type, applicationError },
+				{ type, applicationError, dirty },
 			);
 			expect(result).toEqual({
 				preservedState: true,
