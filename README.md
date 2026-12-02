@@ -82,7 +82,7 @@ It doesn’t submit the form or check password strength.
 - It only looks at descendant input controls.
 - It only considers text-type inputs: text, email, password, search, tel, and url.
 - An omitted or empty `type` is also eligible; other types and `textarea` elements aren’t.
-- It ignores disabled and readonly fields.
+- It ignores disabled and readonly fields, including inputs disabled by an ancestor fieldset.
 - It always compares the first two eligible fields.
 - It only applies mismatch validation when both fields are non-empty.
 - It pins mismatch validation to the second field.
@@ -98,14 +98,30 @@ The component does not replace native or existing custom validation:
 - The component only clears a mismatch message that it previously set itself.
 
 Matching runs on connection and on `input` and `change` events from the paired
-fields. The component also refreshes its pair and labels when relevant descendant
+fields. An interaction with another eligible input refreshes the pair, including
+after an external ancestor fieldset becomes enabled. Native reset also discovers
+the current pair and retains tracked form owners while fields are disabled.
+The component also refreshes
+its pair and labels when relevant descendant
 markup changes. If your script assigns a field’s `value` or changes external
 custom validity, dispatch an `input` or `change` event to request a new comparison.
 
-Disconnecting the component removes its interaction listeners and mutation
-observer; it does **not** clear an existing mismatch message from the second
-field. Reconnection refreshes the pair and validation. If you remove the wrapper
-while retaining its fields, account for any remaining custom validity.
+After a native form reset, matching refreshes in a later task, once the browser
+has restored the field values. Canceled resets leave the current validation
+alone. Each input’s actual form owner is respected, including an external
+`form` attribute. Reset handling also works when the wrapper and form are inside
+an enclosing shadow root.
+
+Disconnecting removes the listeners and mutation observer, cancels pending reset
+work, and clears a mismatch message that the component still owns. It preserves
+other custom errors and leaves the field nodes, values, and authored restrictions
+intact. To recognize its message on a validation-barred input, cleanup briefly
+lifts and restores disabled/readonly restrictions (including disabled ancestor
+fieldsets) and hidden/button/reset input types, preserving the original value
+attribute so text-type sanitization cannot change their values or defaults;
+application mutation observers can see those changes. Queued work
+from an earlier connection cannot restore the component’s error. Reconnection
+compares the current fields again.
 
 ## Attributes
 

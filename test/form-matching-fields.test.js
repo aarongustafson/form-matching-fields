@@ -274,4 +274,29 @@ describe('FormMatchingFieldsElement', () => {
 		expect(second.validity.typeMismatch).toBe(true);
 		expect(second.validity.customError).toBe(false);
 	});
+
+	it('clears its own error on disconnect and compares current values on reconnect', () => {
+		const host = createFixture(`<form-matching-fields>
+			<input id="first" value="one"><input id="second" value="two">
+		</form-matching-fields>`);
+		const { wrapper, first, second } = getFields(host);
+		expect(second.validity.customError).toBe(true);
+		wrapper.remove();
+		expect(second.validity.customError).toBe(false);
+		expect(first.value).toBe('one');
+		expect(second.value).toBe('two');
+		host.append(wrapper);
+		expect(wrapper.querySelector('#second')).toBe(second);
+		expect(second.validity.customError).toBe(true);
+	});
+
+	it('preserves a replacement application error during disconnect cleanup', () => {
+		const host = createFixture(`<form-matching-fields>
+			<input id="first" value="one"><input id="second" value="two">
+		</form-matching-fields>`);
+		const { wrapper, second } = getFields(host);
+		second.setCustomValidity('Application rule');
+		wrapper.remove();
+		expect(second.validationMessage).toBe('Application rule');
+	});
 });

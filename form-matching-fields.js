@@ -42,10 +42,15 @@ export class FormMatchingFieldsElement extends HTMLElement {
 			mutationWorkScheduled: false,
 			needsFieldRefresh: false,
 			needsLabelRefresh: false,
+			connectionVersion: 0,
+			resetTimer: null,
+			resetEvents: [],
 		};
 
 		this._onFieldInteraction = this._onFieldInteraction.bind(this);
 		this._onMutations = this._onMutations.bind(this);
+		this._onFormReset = this._onFormReset.bind(this);
+		this._resetRoot = null;
 		this._mutationObserver = new MutationObserver(this._onMutations);
 	}
 
@@ -55,6 +60,8 @@ export class FormMatchingFieldsElement extends HTMLElement {
 		this._refreshFieldBindings();
 		this.addEventListener('input', this._onFieldInteraction);
 		this.addEventListener('change', this._onFieldInteraction);
+		this._resetRoot = this.getRootNode();
+		this._resetRoot.addEventListener('reset', this._onFormReset, true);
 
 		this._mutationObserver.observe(this, {
 			childList: true,
@@ -77,6 +84,18 @@ export class FormMatchingFieldsElement extends HTMLElement {
 		this.removeEventListener('input', this._onFieldInteraction);
 		this.removeEventListener('change', this._onFieldInteraction);
 		this._mutationObserver.disconnect();
+		this._resetRoot?.removeEventListener('reset', this._onFormReset, true);
+		this._resetRoot = null;
+		clearTimeout(this._internals.resetTimer);
+		this._internals.resetTimer = null;
+		this._internals.resetEvents = [];
+		this._internals.connectionVersion++;
+		this._internals.mutationWorkScheduled = false;
+		this._internals.needsFieldRefresh = false;
+		this._internals.needsLabelRefresh = false;
+		const { second } = this._internals.fields;
+		if (second) this._clearOwnMismatchMessage(second);
+		this._internals.fields = { first: null, second: null };
 	}
 
 	attributeChangedCallback(name, oldValue, newValue) {
@@ -151,10 +170,37 @@ export class FormMatchingFieldsElement extends HTMLElement {
 
 		const { first, second } = this._internals.fields;
 		if (target !== first && target !== second) {
+			if (FormMatchingFieldsElement._isEligibleInput(target)) {
+				this._refreshFieldBindings();
+			}
 			return;
 		}
 
 		this._validateFields();
+	}
+
+	_onFormReset(event) {
+		const pairs = [this._internals.fields, this._getEligibleFields()];
+		if (
+			!pairs.some(
+				({ first, second }) =>
+					event.target === first?.form ||
+					event.target === second?.form,
+			)
+		) {
+			return;
+		}
+		this._internals.resetEvents.push(event);
+		if (this._internals.resetTimer !== null) return;
+		// Native reset values are not restored until after event dispatch.
+		this._internals.resetTimer = setTimeout(() => {
+			this._internals.resetTimer = null;
+			const reset = this._internals.resetEvents.some(
+				(pending) => !pending.defaultPrevented,
+			);
+			this._internals.resetEvents = [];
+			if (this.isConnected && reset) this._refreshFieldBindings();
+		}, 0);
 	}
 
 	_scheduleMutationWork() {
@@ -163,7 +209,14 @@ export class FormMatchingFieldsElement extends HTMLElement {
 		}
 
 		this._internals.mutationWorkScheduled = true;
+		const version = this._internals.connectionVersion;
 		queueMicrotask(() => {
+			if (
+				!this.isConnected ||
+				version !== this._internals.connectionVersion
+			) {
+				return;
+			}
 			this._internals.mutationWorkScheduled = false;
 
 			if (this._internals.needsFieldRefresh) {
@@ -241,7 +294,7 @@ export class FormMatchingFieldsElement extends HTMLElement {
 	}
 
 	static _isEligibleInput(input) {
-		if (input.disabled || input.readOnly) {
+		if (input.matches(':disabled') || input.readOnly) {
 			return false;
 		}
 
@@ -297,11 +350,48 @@ export class FormMatchingFieldsElement extends HTMLElement {
 	}
 
 	_hasOwnMismatchMessage(second) {
-		return (
-			Boolean(this._internals.lastAppliedMessage) &&
-			second.validity.customError &&
-			second.validationMessage === this._internals.lastAppliedMessage
-		);
+		const expected = this._internals.lastAppliedMessage;
+		if (!expected || !second.validity.customError) return false;
+		if (second.willValidate) return second.validationMessage === expected;
+
+		// Barred controls hide validationMessage, including replacement application errors.
+		const restrictions = [
+			{ element: second, name: 'disabled' },
+			{ element: second, name: 'readonly' },
+		];
+		const typeBarred = ['hidden', 'button', 'reset'].includes(second.type);
+		const valueAttribute = typeBarred ? second.getAttribute('value') : null;
+		if (typeBarred) {
+			restrictions.push({ element: second, name: 'type' });
+		}
+		for (
+			let fieldset = second.closest('fieldset[disabled]');
+			fieldset;
+			fieldset = fieldset.parentElement?.closest('fieldset[disabled]')
+		) {
+			restrictions.push({ element: fieldset, name: 'disabled' });
+		}
+		const authored = restrictions
+			.map(({ element, name }) => ({
+				element,
+				name,
+				value: element.getAttribute(name),
+			}))
+			.filter(({ value }) => value !== null);
+		try {
+			for (const { element, name } of authored)
+				element.removeAttribute(name);
+			return second.validationMessage === expected;
+		} finally {
+			for (const { element, name, value } of authored) {
+				element.setAttribute(name, value);
+			}
+			// Returning to a default-value type can reflect sanitized text into the attribute.
+			if (typeBarred && second.getAttribute('value') !== valueAttribute) {
+				if (valueAttribute === null) second.removeAttribute('value');
+				else second.setAttribute('value', valueAttribute);
+			}
+		}
 	}
 
 	_clearOwnMismatchMessage(second) {
