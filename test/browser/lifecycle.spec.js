@@ -259,3 +259,79 @@ test('native reset commits matching state and validity before its change event',
 		},
 	]);
 });
+test('native reset inside an enclosing shadow root clears owned mismatch validity', async ({
+	page,
+}) => {
+	await mount(page, '');
+	const invalid = await page.evaluate(async () => {
+		const container = document.createElement('div');
+		const root = container.attachShadow({ mode: 'open' });
+		root.innerHTML = `<form><form-matching-fields>
+			<input value="same"><input value="same">
+			</form-matching-fields></form>`;
+		document.body.append(container);
+		const [first, second] = root.querySelectorAll('input');
+		first.value = 'different';
+		first.dispatchEvent(new Event('input', { bubbles: true }));
+		if (!second.validity.customError)
+			throw new Error('Fixture must mismatch');
+		root.querySelector('form').reset();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		return second.validity.customError;
+	});
+	expect(invalid).toBe(false);
+});
+
+for (const [attribute, onFieldset] of [
+	['disabled', false],
+	['readonly', false],
+	['disabled', true],
+]) {
+	test(`disconnect clears owned errors, but not replacement errors, when ${attribute}${onFieldset ? ' on a fieldset' : ''}`, async ({
+		page,
+	}) => {
+		await mount(page, '');
+		for (const applicationError of [false, true]) {
+			const result = await page.evaluate(
+				({ attribute, onFieldset, applicationError }) => {
+					const wrapper = document.createElement(
+						'form-matching-fields',
+					);
+					wrapper.innerHTML =
+						'<fieldset><input value="one"><input value="two"></fieldset>';
+					document.body.append(wrapper);
+					const [first, second] = wrapper.querySelectorAll('input');
+					const restricted = onFieldset
+						? second.closest('fieldset')
+						: second;
+					restricted.setAttribute(attribute, 'authored');
+					if (applicationError)
+						second.setCustomValidity('Application rule');
+					wrapper.remove();
+					const preservedAttribute =
+						restricted.getAttribute(attribute);
+					restricted.removeAttribute(attribute);
+					const afterDisconnect = second.validationMessage;
+					first.value = second.value;
+					document.body.append(wrapper);
+					return {
+						preservedAttribute,
+						afterDisconnect,
+						afterReconnect: second.validationMessage,
+						sameNode:
+							wrapper.querySelectorAll('input')[1] === second,
+						value: second.value,
+					};
+				},
+				{ attribute, onFieldset, applicationError },
+			);
+			expect(result).toEqual({
+				preservedAttribute: 'authored',
+				afterDisconnect: applicationError ? 'Application rule' : '',
+				afterReconnect: applicationError ? 'Application rule' : '',
+				sameNode: true,
+				value: 'two',
+			});
+		}
+	});
+}

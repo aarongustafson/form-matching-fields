@@ -61,6 +61,15 @@ describe('demo accessibility contracts', () => {
 			expect(
 				document.querySelector('pre[lang="hi"][data-language="html"]'),
 			).toBeTruthy();
+			for (const label of [
+				document
+					.querySelector('pre[lang="hi"]')
+					.getAttribute('aria-label'),
+				document.querySelector('.demo[lang="hi"]').dataset.demoLabel,
+			]) {
+				expect(label).toMatch(/[\u0900-\u097f]/);
+				expect(label).not.toMatch(/[a-z]/i);
+			}
 			for (const code of document.querySelectorAll('pre code')) {
 				expect(code.textContent).not.toMatch(/<form(?:\s|>)/);
 			}

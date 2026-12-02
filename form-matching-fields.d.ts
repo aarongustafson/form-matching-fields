@@ -43,7 +43,7 @@ export class FormMatchingFieldsElement extends HTMLElement {
 	};
 
 	private readonly _mutationObserver: MutationObserver;
-	private _resetDocument: Document | null;
+	private _resetRoot: Node | null;
 
 	constructor();
 
