@@ -102,10 +102,16 @@ fields. The component also refreshes its pair and labels when relevant descendan
 markup changes. If your script assigns a field’s `value` or changes external
 custom validity, dispatch an `input` or `change` event to request a new comparison.
 
-Disconnecting the component removes its interaction listeners and mutation
-observer; it does **not** clear an existing mismatch message from the second
-field. Reconnection refreshes the pair and validation. If you remove the wrapper
-while retaining its fields, account for any remaining custom validity.
+After a native form reset, matching refreshes in a later task, once the browser
+has restored the field values. Canceled resets leave the current validation
+alone. Each input’s actual form owner is respected, including an external
+`form` attribute.
+
+Disconnecting removes the listeners and mutation observer, cancels pending reset
+work, and clears a mismatch message that the component still owns. It preserves
+other custom errors and leaves the field nodes and values intact. Queued work
+from an earlier connection cannot restore the component’s error. Reconnection
+compares the current fields again.
 
 ## Attributes
 

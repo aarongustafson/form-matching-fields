@@ -1,0 +1,170 @@
+import { readFile } from 'node:fs/promises';
+import { test, expect } from '@playwright/test';
+
+const source = await readFile(
+	new URL('../../form-matching-fields.js', import.meta.url),
+	'utf8',
+);
+
+async function mount(page, markup) {
+	await page.route('http://matching.test/component.js', (route) =>
+		route.fulfill({ contentType: 'text/javascript', body: source }),
+	);
+	await page.route('http://matching.test/', (route) =>
+		route.fulfill({
+			contentType: 'text/html',
+			body: `<!doctype html><html lang="en"><title>Matching fixture</title>
+			<body>${markup}<script type="module">
+			import { FormMatchingFieldsElement } from './component.js';
+			customElements.define('form-matching-fields', FormMatchingFieldsElement);
+			</script></body></html>`,
+		}),
+	);
+	await page.goto('http://matching.test/');
+	await page.waitForFunction(() =>
+		customElements.get('form-matching-fields'),
+	);
+}
+
+for (const defaults of [
+	['same', 'same'],
+	['', ''],
+	['one', 'two'],
+]) {
+	test(`native reset compares restored defaults ${JSON.stringify(defaults)}`, async ({
+		page,
+	}) => {
+		await mount(
+			page,
+			`<form><form-matching-fields>
+			<input id="first"><input id="second">
+			</form-matching-fields></form>`,
+		);
+		await page.evaluate(([firstDefault, secondDefault]) => {
+			const first = document.querySelector('#first');
+			const second = document.querySelector('#second');
+			first.defaultValue = firstDefault;
+			second.defaultValue = secondDefault;
+			first.value = 'changed';
+			second.value =
+				firstDefault === secondDefault ? 'different' : 'changed';
+			second.dispatchEvent(new Event('input', { bubbles: true }));
+			document.querySelector('form').reset();
+		}, defaults);
+		await expect
+			.poll(() =>
+				page
+					.locator('#second')
+					.evaluate((field) => field.validity.customError),
+			)
+			.toBe(defaults[0] !== defaults[1]);
+		await expect(page.locator('#first')).toHaveValue(defaults[0]);
+		await expect(page.locator('#second')).toHaveValue(defaults[1]);
+	});
+}
+
+test('canceled resets retain current validity, including after a preceding real reset', async ({
+	page,
+}) => {
+	await mount(
+		page,
+		`<form><form-matching-fields>
+		<input id="first" value="same"><input id="second" value="same">
+		</form-matching-fields></form>`,
+	);
+	const canceled = await page.evaluate(async () => {
+		const form = document.querySelector('form');
+		const first = document.querySelector('#first');
+		const second = document.querySelector('#second');
+		first.value = 'different';
+		second.dispatchEvent(new Event('input', { bubbles: true }));
+		form.addEventListener('reset', (event) => event.preventDefault(), {
+			once: true,
+		});
+		form.reset();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		return { value: first.value, invalid: second.validity.customError };
+	});
+	expect(canceled).toEqual({ value: 'different', invalid: true });
+	await page.evaluate(() => {
+		const form = document.querySelector('form');
+		form.reset();
+		form.addEventListener('reset', (event) => event.preventDefault(), {
+			once: true,
+		});
+		form.reset();
+	});
+	await expect
+		.poll(() =>
+			page
+				.locator('#second')
+				.evaluate((field) => field.validity.customError),
+		)
+		.toBe(false);
+});
+
+test('follows actual native form owners, including external reassociation', async ({
+	page,
+}) => {
+	await mount(
+		page,
+		`<form id="a"></form><form id="b"></form><form id="c"></form>
+		<form-matching-fields><input id="first" form="a" value="same">
+		<input id="second" form="b" value="same"></form-matching-fields>`,
+	);
+	await page.locator('#first').fill('different');
+	expect(
+		await page
+			.locator('#second')
+			.evaluate((field) => field.validity.customError),
+	).toBe(true);
+	await page.evaluate(() => document.querySelector('#c').reset());
+	await expect(page.locator('#first')).toHaveValue('different');
+	await page.evaluate(() => document.querySelector('#a').reset());
+	await expect
+		.poll(() =>
+			page
+				.locator('#second')
+				.evaluate((field) => field.validity.customError),
+		)
+		.toBe(false);
+	await page
+		.locator('#first')
+		.evaluate((field) => field.setAttribute('form', 'c'));
+	await page.locator('#first').fill('different again');
+	await page.evaluate(() => document.querySelector('#a').reset());
+	await expect(page.locator('#first')).toHaveValue('different again');
+	await page.evaluate(() => document.querySelector('#c').reset());
+	await expect
+		.poll(() =>
+			page
+				.locator('#second')
+				.evaluate((field) => field.validity.customError),
+		)
+		.toBe(false);
+});
+
+test('queued mutation work cannot restore a component error after disconnect', async ({
+	page,
+}) => {
+	await mount(
+		page,
+		`<form-matching-fields>
+		<input id="first" value="one"><input id="second" value="two">
+		</form-matching-fields>`,
+	);
+	expect(
+		await page
+			.locator('#second')
+			.evaluate((field) => field.validity.customError),
+	).toBe(true);
+	const invalid = await page.evaluate(async () => {
+		const wrapper = document.querySelector('form-matching-fields');
+		const field = document.querySelector('#second');
+		field.setAttribute('aria-label', 'Updated label');
+		queueMicrotask(() => wrapper.remove());
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		return field.validity.customError;
+	});
+	expect(invalid).toBe(false);
+});

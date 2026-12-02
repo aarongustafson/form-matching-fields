@@ -28,9 +28,13 @@ export class FormMatchingFieldsElement extends HTMLElement {
 		mutationWorkScheduled: boolean;
 		needsFieldRefresh: boolean;
 		needsLabelRefresh: boolean;
+		connectionVersion: number;
+		resetTimer: ReturnType<typeof setTimeout> | null;
+		resetEvents: Event[];
 	};
 
 	private readonly _mutationObserver: MutationObserver;
+	private _resetDocument: Document | null;
 
 	constructor();
 
@@ -77,6 +81,7 @@ export class FormMatchingFieldsElement extends HTMLElement {
 
 	private _onMutations(): void;
 	private _onFieldInteraction(event: Event): void;
+	private _onFormReset(event: Event): void;
 	private _scheduleMutationWork(): void;
 	private _refreshFieldBindings(): void;
 	private _getEligibleFields(): {

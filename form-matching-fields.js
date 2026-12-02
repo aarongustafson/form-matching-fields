@@ -42,10 +42,15 @@ export class FormMatchingFieldsElement extends HTMLElement {
 			mutationWorkScheduled: false,
 			needsFieldRefresh: false,
 			needsLabelRefresh: false,
+			connectionVersion: 0,
+			resetTimer: null,
+			resetEvents: [],
 		};
 
 		this._onFieldInteraction = this._onFieldInteraction.bind(this);
 		this._onMutations = this._onMutations.bind(this);
+		this._onFormReset = this._onFormReset.bind(this);
+		this._resetDocument = null;
 		this._mutationObserver = new MutationObserver(this._onMutations);
 	}
 
@@ -55,6 +60,8 @@ export class FormMatchingFieldsElement extends HTMLElement {
 		this._refreshFieldBindings();
 		this.addEventListener('input', this._onFieldInteraction);
 		this.addEventListener('change', this._onFieldInteraction);
+		this._resetDocument = this.ownerDocument;
+		this._resetDocument.addEventListener('reset', this._onFormReset, true);
 
 		this._mutationObserver.observe(this, {
 			childList: true,
@@ -77,6 +84,22 @@ export class FormMatchingFieldsElement extends HTMLElement {
 		this.removeEventListener('input', this._onFieldInteraction);
 		this.removeEventListener('change', this._onFieldInteraction);
 		this._mutationObserver.disconnect();
+		this._resetDocument?.removeEventListener(
+			'reset',
+			this._onFormReset,
+			true,
+		);
+		this._resetDocument = null;
+		clearTimeout(this._internals.resetTimer);
+		this._internals.resetTimer = null;
+		this._internals.resetEvents = [];
+		this._internals.connectionVersion++;
+		this._internals.mutationWorkScheduled = false;
+		this._internals.needsFieldRefresh = false;
+		this._internals.needsLabelRefresh = false;
+		const { second } = this._internals.fields;
+		if (second) this._clearOwnMismatchMessage(second);
+		this._internals.fields = { first: null, second: null };
 	}
 
 	attributeChangedCallback(name, oldValue, newValue) {
@@ -157,13 +180,38 @@ export class FormMatchingFieldsElement extends HTMLElement {
 		this._validateFields();
 	}
 
+	_onFormReset(event) {
+		const { first, second } = this._internals.fields;
+		if (event.target !== first?.form && event.target !== second?.form) {
+			return;
+		}
+		this._internals.resetEvents.push(event);
+		if (this._internals.resetTimer !== null) return;
+		// Native reset values are not restored until after event dispatch.
+		this._internals.resetTimer = setTimeout(() => {
+			this._internals.resetTimer = null;
+			const reset = this._internals.resetEvents.some(
+				(pending) => !pending.defaultPrevented,
+			);
+			this._internals.resetEvents = [];
+			if (this.isConnected && reset) this._refreshFieldBindings();
+		}, 0);
+	}
+
 	_scheduleMutationWork() {
 		if (this._internals.mutationWorkScheduled) {
 			return;
 		}
 
 		this._internals.mutationWorkScheduled = true;
+		const version = this._internals.connectionVersion;
 		queueMicrotask(() => {
+			if (
+				!this.isConnected ||
+				version !== this._internals.connectionVersion
+			) {
+				return;
+			}
 			this._internals.mutationWorkScheduled = false;
 
 			if (this._internals.needsFieldRefresh) {
