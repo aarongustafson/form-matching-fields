@@ -55,7 +55,15 @@ describe('demo accessibility contracts', () => {
 			expect(document.querySelector('footer a')?.textContent).toBe(
 				'Aaron Gustafson',
 			);
-			expect(document.querySelector('form[lang="hi"]')).toBeTruthy();
+			expect(
+				document.querySelector('.demo[lang="hi"] form'),
+			).toBeTruthy();
+			expect(
+				document.querySelector('pre[lang="hi"][data-language="html"]'),
+			).toBeTruthy();
+			for (const code of document.querySelectorAll('pre code')) {
+				expect(code.textContent).not.toMatch(/<form(?:\s|>)/);
+			}
 			expect(
 				document.querySelector('[data-enhancement-status]'),
 			).toBeTruthy();
