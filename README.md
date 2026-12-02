@@ -99,7 +99,8 @@ The component does not replace native or existing custom validation:
 
 Matching runs on connection and on `input` and `change` events from the paired
 fields. An interaction with another eligible input refreshes the pair, including
-after an external ancestor fieldset becomes enabled. The component also refreshes
+after an external ancestor fieldset becomes enabled. Native reset also discovers
+the current pair before checking form ownership. The component also refreshes
 its pair and labels when relevant descendant
 markup changes. If your script assigns a field’s `value` or changes external
 custom validity, call `validate()` to compare without manufacturing an input event.

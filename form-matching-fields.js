@@ -238,7 +238,7 @@ export class FormMatchingFieldsElement extends HTMLElement {
 	}
 
 	_onFormReset(event) {
-		const { first, second } = this._internals.fields;
+		const { first, second } = this._getEligibleFields();
 		if (event.target !== first?.form && event.target !== second?.form) {
 			return;
 		}
