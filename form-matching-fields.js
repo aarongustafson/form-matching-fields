@@ -170,6 +170,9 @@ export class FormMatchingFieldsElement extends HTMLElement {
 
 		const { first, second } = this._internals.fields;
 		if (target !== first && target !== second) {
+			if (FormMatchingFieldsElement._isEligibleInput(target)) {
+				this._refreshFieldBindings();
+			}
 			return;
 		}
 
@@ -350,6 +353,9 @@ export class FormMatchingFieldsElement extends HTMLElement {
 			{ element: second, name: 'disabled' },
 			{ element: second, name: 'readonly' },
 		];
+		if (['hidden', 'button', 'reset'].includes(second.type)) {
+			restrictions.push({ element: second, name: 'type' });
+		}
 		for (
 			let fieldset = second.closest('fieldset[disabled]');
 			fieldset;
