@@ -400,6 +400,17 @@ describe('FormMatchingFieldsElement', () => {
 		expect(second.validationMessage).toBe('Original / Confirmation');
 	});
 
+	it('inserts label text literally without replacement tokens or recursive placeholders', () => {
+		const host =
+			createFixture(`<form-matching-fields validation-message="{label_1} / {label_2}">
+			<input id="first" value="one"><input id="second" value="two">
+		</form-matching-fields>`);
+		const { wrapper, second } = getFields(host);
+		wrapper.firstFieldLabel = '$& {label_2}';
+		wrapper.secondFieldLabel = '$$ Confirmation';
+		expect(second.validationMessage).toBe('$& {label_2} / $$ Confirmation');
+	});
+
 	it('replays localization properties assigned before definition', () => {
 		const wrapper = document.createElement('delayed-matching-fields');
 		wrapper.validationMessage = '{label_1} / {label_2}';

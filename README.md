@@ -159,7 +159,8 @@ When replacing `{label_1}` and `{label_2}`, labels are resolved in this order:
 
 If none supplies text, the component uses `Field 1` or `Field 2`. These fallbacks
 aren’t accessible names: author meaningful labels for both inputs. The component
-uses label text in its message, not the entered values.
+uses label text in its message, not the entered values. Names are inserted as
+literal text; placeholder-like text inside a label isn’t expanded again.
 
 ## Methods and events
 

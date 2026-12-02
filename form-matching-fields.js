@@ -492,9 +492,10 @@ export class FormMatchingFieldsElement extends HTMLElement {
 		const label1 = labels.first || 'Field 1';
 		const label2 = labels.second || 'Field 2';
 
-		return this.validationMessage
-			.replaceAll('{label_1}', label1)
-			.replaceAll('{label_2}', label2);
+		return this.validationMessage.replace(
+			/\{label_([12])\}/g,
+			(_placeholder, field) => (field === '1' ? label1 : label2),
+		);
 	}
 
 	static _getFieldLabel(field) {
