@@ -130,20 +130,9 @@
 									aria-label="Password confirmation code 2"
 									data-language="html"
 								><code><mark>&lt;script type=&quot;module&quot;&gt;
-  document.addEventListener('submit', (event) =&gt; {
-    event.preventDefault();
-  });
-  try {
-    const { enhanceDemos } = await import('../examples/feedback.js');
-    await enhanceDemos(async () =&gt; {
       const { defineComponentName } =
         await import('https://unpkg.com/@aarongustafson/form-matching-fields@latest/define.js?module');
       defineComponentName();
-    });
-  } catch {
-    const status = document.querySelector('[data-enhancement-status]');
-    status.textContent = status.dataset.failed;
-  }
 &lt;/script&gt;</mark>
 
 <mark>&lt;form-matching-fields&gt;</mark>

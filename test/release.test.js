@@ -12,6 +12,28 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 
+it('keeps copied CDN registration independent of the demo helper and status shell', () => {
+	const catalog = JSON.parse(readFileSync('examples/catalog.json', 'utf8'));
+	const registrations = catalog.examples.flatMap((example) =>
+		example.sources.filter((source) =>
+			source.file.endsWith('/registration.html'),
+		),
+	);
+	expect(registrations).toHaveLength(2);
+	for (const source of registrations) {
+		const template = document.createElement('template');
+		template.innerHTML = source.code;
+		expect(
+			template.content.querySelectorAll('script[type="module"]'),
+		).toHaveLength(1);
+		expect(source.code).toContain('await import(');
+		expect(source.code).not.toContain('feedback.js');
+		expect(source.code).not.toContain('enhanceDemos');
+		expect(source.code).not.toContain('data-enhancement-status');
+		expect(source.code).not.toContain('status.dataset');
+	}
+});
+
 it('publishes authored examples separately from the API manifest with their behavior closure', () => {
 	const catalog = JSON.parse(readFileSync('examples/catalog.json', 'utf8'));
 	const pkg = JSON.parse(readFileSync('package.json', 'utf8'));

@@ -11,6 +11,20 @@ export function packageRelativePath(base, file) {
 	return relative(base, file).replaceAll('\\', '/');
 }
 
+export function isDemoPagePath(file) {
+	return (
+		typeof file === 'string' && /^demo\/[a-z][a-z0-9-]*\.html$/.test(file)
+	);
+}
+
+export function isDocumentOutputPath(file) {
+	return (
+		isDemoPagePath(file) ||
+		(typeof file === 'string' &&
+			/^examples\/documents\/[a-z][a-z0-9-]*\.html$/.test(file))
+	);
+}
+
 export function assertFileDestinations(files) {
 	const paths = new Set(files);
 	for (const file of paths) {
@@ -239,7 +253,23 @@ export async function buildExamples({
 			`$1${pkg.version}/`,
 		);
 	const examples = new Map();
-	const commonStyles = (await Promise.all(index.styles.map(read))).join('\n');
+	const readStyle = async (file) => {
+		if (typeof file === 'string' && file.startsWith('../')) {
+			const path = file.slice(3);
+			if (!path.endsWith('.css') || !index.publicFiles?.includes(path))
+				throw new Error(
+					`Styles must name declared public CSS: ${file}`,
+				);
+			inputPaths.add(path);
+			return (await readPackageFiles(cwd, [path]))
+				.get(path)
+				.toString('utf8');
+		}
+		return read(file);
+	};
+	const commonStyles = (await Promise.all(index.styles.map(readStyle))).join(
+		'\n',
+	);
 	for (const page of index.pages) {
 		for (const section of page.sections) {
 			for (const file of section.examples ?? [section.example]) {
@@ -297,11 +327,22 @@ export async function buildExamples({
 						),
 					);
 				}
+				const documentOutput =
+					metadata.live.output === undefined
+						? `examples/documents/${metadata.id}.html`
+						: metadata.live.output;
+				if (documentContext && !isDocumentOutputPath(documentOutput))
+					throw new Error(
+						`Invalid document output: ${documentOutput}`,
+					);
 				examples.set(file, {
 					...metadata,
 					...(documentContext
 						? {
-								documentPath: `../examples/documents/${metadata.id}.html`,
+								documentPath: packageRelativePath(
+									resolve(cwd, 'demo'),
+									resolve(cwd, documentOutput),
+								),
 								registration: versioned(
 									await localRead(metadata.live.registration),
 								),
@@ -349,9 +390,18 @@ export async function buildExamples({
 	};
 	const pageLang = rootAttribute('lang');
 	const pageDir = rootAttribute('dir', 'ltr');
+	const navigationLabels = {
+		'demo/index.html': 'All examples',
+		'demo/esm.html': 'esm.sh example',
+		'demo/unpkg.html': 'unpkg example',
+	};
 	for (const page of index.pages) {
-		if (!/^demo\/(?:index|esm|unpkg)\.html$/.test(page.output))
+		if (!isDemoPagePath(page.output))
 			throw new Error(`Unsupported demo output: ${page.output}`);
+		if (outputs.has(page.output))
+			throw new Error(
+				`Demo output destination collision: ${page.output}`,
+			);
 		if (
 			page.codeLiveTabs !== undefined &&
 			typeof page.codeLiveTabs !== 'boolean'
@@ -419,7 +469,7 @@ ${codeLiveTabs ? '</tabbed-interface>' : ''}</div></section>`;
 				.filter((candidate) => candidate !== page)
 				.map(
 					(candidate) =>
-						`<a href="./${basename(candidate.output)}">${candidate.output.endsWith('index.html') ? 'All examples' : candidate.output.endsWith('esm.html') ? 'esm.sh example' : 'unpkg example'}</a>`,
+						`<a href="./${basename(candidate.output)}">${escapeHTML(navigationLabels[candidate.output] ?? candidate.title)}</a>`,
 				)
 				.join('\n'),
 			content: `${page.notice ? await read(page.notice) : ''}\n${sections.join('\n')}`,
@@ -455,6 +505,10 @@ ${codeLiveTabs ? '</tabbed-interface>' : ''}</div></section>`;
 			cwd,
 			resolve(cwd, 'demo', example.documentPath),
 		);
+		if (outputs.has(documentOutput))
+			throw new Error(
+				`Document output destination collision: ${documentOutput}`,
+			);
 		let behaviorImport = example.behavior
 			? packageRelativePath(
 					resolve(cwd, dirname(documentOutput)),
