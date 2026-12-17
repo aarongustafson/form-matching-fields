@@ -5,7 +5,7 @@
 		"package": "@aarongustafson/form-matching-fields",
 		"tagName": "form-matching-fields",
 		"registrationExport": "./define.js",
-		"version": "1.2.0"
+		"version": "1.2.1"
 	},
 	"styles": "/* Component-specific examples only. See README.md before adding styles. */\n.feedback:not(:empty) {\n\tborder-inline-start: 0.25rem solid currentColor;\n\tpadding-inline-start: 0.75rem;\n\tfont-weight: bold;\n}\n",
 	"publicFiles": [
@@ -146,8 +146,8 @@
 				{
 					"file": "esm/registration.html",
 					"language": "html",
-					"code": "<script type=\"module\">\n      const { FormMatchingFieldsElement } =\n        await import('https://esm.sh/@aarongustafson/form-matching-fields@1.2.0/form-matching-fields.js?bundle&target=es2022');\n      if (!customElements.get('form-matching-fields')) {\n        customElements.define(\n          'form-matching-fields',\n          FormMatchingFieldsElement,\n        );\n      }\n</script>",
-					"marked": "<mark>&lt;script type=&quot;module&quot;&gt;\n      const { FormMatchingFieldsElement } =\n        await import('https://esm.sh/@aarongustafson/form-matching-fields@1.2.0/form-matching-fields.js?bundle&amp;target=es2022');\n      if (!customElements.get('form-matching-fields')) {\n        customElements.define(\n          'form-matching-fields',\n          FormMatchingFieldsElement,\n        );\n      }\n&lt;/script&gt;</mark>"
+					"code": "<script type=\"module\">\n      const { FormMatchingFieldsElement } =\n        await import('https://esm.sh/@aarongustafson/form-matching-fields@1.2.1/form-matching-fields.js?bundle&target=es2022');\n      if (!customElements.get('form-matching-fields')) {\n        customElements.define(\n          'form-matching-fields',\n          FormMatchingFieldsElement,\n        );\n      }\n</script>",
+					"marked": "<mark>&lt;script type=&quot;module&quot;&gt;\n      const { FormMatchingFieldsElement } =\n        await import('https://esm.sh/@aarongustafson/form-matching-fields@1.2.1/form-matching-fields.js?bundle&amp;target=es2022');\n      if (!customElements.get('form-matching-fields')) {\n        customElements.define(\n          'form-matching-fields',\n          FormMatchingFieldsElement,\n        );\n      }\n&lt;/script&gt;</mark>"
 				},
 				{
 					"file": "esm/password-confirmation/example.html",
