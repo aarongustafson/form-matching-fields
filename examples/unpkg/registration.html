@@ -1,0 +1,16 @@
+<script type="module">
+	document.addEventListener('submit', (event) => {
+		event.preventDefault();
+	});
+	try {
+		const { enhanceDemos } = await import('../examples/feedback.js');
+		await enhanceDemos(async () => {
+			const { defineComponentName } =
+				await import('https://unpkg.com/@aarongustafson/form-matching-fields@latest/define.js?module');
+			defineComponentName();
+		});
+	} catch {
+		const status = document.querySelector('[data-enhancement-status]');
+		status.textContent = status.dataset.failed;
+	}
+</script>

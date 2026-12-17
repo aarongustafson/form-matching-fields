@@ -1,0 +1,6 @@
+/* Component-specific examples only. See README.md before adding styles. */
+.feedback:not(:empty) {
+	border-inline-start: 0.25rem solid currentColor;
+	padding-inline-start: 0.75rem;
+	font-weight: bold;
+}

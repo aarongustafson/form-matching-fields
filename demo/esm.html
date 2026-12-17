@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 	<head>
-		<meta charset="utf-8" />
+		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>form-matching-fields via esm.sh</title>
 		<link rel="stylesheet" href="./demo-shell.css" />
@@ -12,11 +12,11 @@
 		<header>
 			<p class="eyebrow">Web component / esm</p>
 			<h1>&lt;form-matching-fields&gt;</h1>
-			<p class="lede">
+			<div class="lede">
 				This page loads the component class from <code>esm.sh</code> and
 				registers it manually. See the
 				<a href="../README.md">README</a>.
-			</p>
+			</div>
 			<nav aria-label="Component resources">
 				<a
 					href="https://github.com/aarongustafson/form-matching-fields/blob/main/README.md"
@@ -59,6 +59,7 @@
 				data-preference-failure-message="Your browser could not save or read the tabs preference. Your choice still applies on this page."
 			></p>
 		</header>
+
 		<main id="main" tabindex="-1">
 			<p
 				id="microlighter-status"
@@ -71,7 +72,7 @@
 			></p>
 
 			<p
-				data-enhancement-status
+				data-enhancement-status=""
 				role="status"
 				data-ready="Matching validation is ready."
 				data-failed="Matching validation could not load. Native required and email checks still work; matching must be checked on the server. Reload to try again."
@@ -89,9 +90,11 @@
 				Enter two different, nonempty passwords, then submit the first
 				form. Matching adds an error to the second field; the browser
 				focuses it. Make the values match and submit again. The live
-				examples also use a <a href="./demo.js">demo-only helper</a> for
+				examples also use a
+				<a href="../examples/feedback.js">demo-only helper</a> for
 				persistent feedback. The code shows the native forms, not that
-				helper. See the <a href="./index.html">main walkthrough</a>
+				helper. See the
+				<a href="./index.html">main walkthrough</a>
 				for matching, message, and label options.
 			</p>
 			<noscript
@@ -101,277 +104,368 @@
 					submission endpoint.
 				</p></noscript
 			>
-			<section class="demo-section" id="class-only-import">
+			<section class="" id="class-only-import">
 				<h2>Class-only import</h2>
 				<p>
 					The class import doesn’t register the element. Register it
 					before comparing fields.
 				</p>
-				<micro-lighter
-					class="code-panel"
-					language="javascript"
-					controls="copy"
-					data-label="JavaScript"
-				>
-					<pre
-						aria-label="Class-only import code 1"
-						tabindex="0"
-					><code><mark>import { FormMatchingFieldsElement } from 'https://esm.sh/@aarongustafson/form-matching-fields@1.2.0/form-matching-fields.js?bundle&amp;target=es2022';</mark>
-<mark>customElements.define('form-matching-fields', FormMatchingFieldsElement);</mark></code></pre>
-				</micro-lighter>
 			</section>
+
 			<section class="demo-section" id="password-confirmation">
 				<h2>Password confirmation</h2>
-				<div class="code-demo-pair">
-					<tabbed-interface data-demo-tabs presentation="linear">
-						<h3 data-demo-tab="code" hidden>Code</h3>
-						<micro-lighter
-							class="code-panel"
-							language="html"
-							controls="copy"
-							data-label="HTML"
-						>
-							<pre
-								aria-label="Password confirmation code 2"
-								tabindex="0"
-							><code><mark>&lt;form-matching-fields&gt;</mark>
-  &lt;label for="password-esm"&gt;Password&lt;/label&gt;
-  &lt;input id="password-esm" type="password" required&gt;
-  &lt;label for="password-esm-again"&gt;Password again&lt;/label&gt;
-  &lt;input id="password-esm-again" type="password" required&gt;
-<mark>&lt;/form-matching-fields&gt;</mark></code></pre>
-						</micro-lighter>
-						<h3 data-demo-tab="live" hidden>Live example</h3>
-						<div class="demo" data-demo-label="Live example">
-							<form
-								data-native-error="Check this field’s required value and format."
-								data-success="The values match. This demo has not sent your entries."
+				<section class="demo-section" id="esm-password-confirmation">
+					<h3>Password confirmation</h3>
+
+					<div class="code-demo-pair">
+						<tabbed-interface data-demo-tabs presentation="linear">
+							<h4 data-demo-tab="code" hidden>Code</h4>
+							<micro-lighter
+								class="code-panel"
+								language="html"
+								controls="copy"
+								data-label="HTML"
 							>
-								<form-matching-fields>
-									<label for="password-esm">Password</label>
-									<input
-										id="password-esm"
-										type="password"
-										required
-										aria-describedby="password-feedback"
-									/>
+								<pre
+									tabindex="0"
+									aria-label="Password confirmation code 2"
+									data-language="html"
+								><code><mark>&lt;script type=&quot;module&quot;&gt;
+      const { FormMatchingFieldsElement } =
+        await import('https://esm.sh/@aarongustafson/form-matching-fields@1.2.0/form-matching-fields.js?bundle&amp;target=es2022');
+      if (!customElements.get('form-matching-fields')) {
+        customElements.define(
+          'form-matching-fields',
+          FormMatchingFieldsElement,
+        );
+      }
+&lt;/script&gt;</mark>
 
-									<label for="password-esm-again"
-										>Password again</label
-									>
-									<input
-										id="password-esm-again"
-										type="password"
-										required
-										aria-describedby="password-feedback"
-									/>
-								</form-matching-fields>
-								<button type="submit">Submit</button>
-								<p
-									id="password-feedback"
-									class="feedback"
-									role="status"
-								></p>
-							</form>
-						</div>
-					</tabbed-interface>
-				</div>
+<mark>&lt;form-matching-fields&gt;</mark>
+  &lt;label for=&quot;password-esm&quot;&gt;Password&lt;/label&gt;
+  &lt;input
+    id=&quot;password-esm&quot;
+    type=&quot;password&quot;
+    required=&quot;&quot;
+    aria-describedby=&quot;password-feedback&quot;
+  /&gt;
+
+  &lt;label for=&quot;password-esm-again&quot;&gt;Password again&lt;/label&gt;
+  &lt;input
+    id=&quot;password-esm-again&quot;
+    type=&quot;password&quot;
+    required=&quot;&quot;
+    aria-describedby=&quot;password-feedback&quot;
+  /&gt;
+<mark>&lt;/form-matching-fields&gt;</mark>
+&lt;p id=&quot;password-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;</code></pre>
+							</micro-lighter>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
+							<div class="demo" data-demo-label="Live example">
+								<form
+									data-native-error="Check this field’s required value and format."
+									data-success="The values match. This demo has not sent your entries."
+									data-failed="Matching validation could not load. Native required and email checks still work; matching must be checked on the server. Reload to try again."
+								>
+									<form-matching-fields>
+										<label for="password-esm"
+											>Password</label
+										>
+										<input
+											id="password-esm"
+											type="password"
+											required=""
+											aria-describedby="password-feedback"
+										/>
+
+										<label for="password-esm-again"
+											>Password again</label
+										>
+										<input
+											id="password-esm-again"
+											type="password"
+											required=""
+											aria-describedby="password-feedback"
+										/>
+									</form-matching-fields>
+									<button type="submit">Submit</button>
+									<p
+										id="password-feedback"
+										class="feedback"
+										role="status"
+									></p>
+								</form>
+							</div>
+						</tabbed-interface>
+					</div>
+				</section>
 			</section>
-
 			<section class="demo-section" id="email-verification">
 				<h2>Email verification</h2>
-				<div class="code-demo-pair">
-					<tabbed-interface data-demo-tabs presentation="linear">
-						<h3 data-demo-tab="code" hidden>Code</h3>
-						<micro-lighter
-							class="code-panel"
-							language="html"
-							controls="copy"
-							data-label="HTML"
-						>
-							<pre
-								aria-label="Email verification code 3"
-								tabindex="0"
-							><code><mark>&lt;form-matching-fields&gt;</mark>
-  &lt;label for="email-esm"&gt;Email&lt;/label&gt;
-  &lt;input id="email-esm" type="email" required&gt;
-  &lt;label for="email-esm-again"&gt;Verify email&lt;/label&gt;
-  &lt;input id="email-esm-again" type="email" required&gt;
-<mark>&lt;/form-matching-fields&gt;</mark></code></pre>
-						</micro-lighter>
-						<h3 data-demo-tab="live" hidden>Live example</h3>
-						<div class="demo" data-demo-label="Live example">
-							<form
-								data-native-error="Check this field’s required value and format."
-								data-success="The values match. This demo has not sent your entries."
+				<section class="demo-section" id="esm-email-verification">
+					<h3>Email verification</h3>
+
+					<div class="code-demo-pair">
+						<tabbed-interface data-demo-tabs presentation="linear">
+							<h4 data-demo-tab="code" hidden>Code</h4>
+							<micro-lighter
+								class="code-panel"
+								language="html"
+								controls="copy"
+								data-label="HTML"
 							>
-								<form-matching-fields>
-									<label for="email-esm">Email</label>
-									<input
-										id="email-esm"
-										type="email"
-										required
-										aria-describedby="email-feedback"
-									/>
+								<pre
+									tabindex="0"
+									aria-label="Email verification code 3"
+									data-language="html"
+								><code><mark>&lt;form-matching-fields&gt;</mark>
+  &lt;label for=&quot;email-esm&quot;&gt;Email&lt;/label&gt;
+  &lt;input
+    id=&quot;email-esm&quot;
+    type=&quot;email&quot;
+    required=&quot;&quot;
+    aria-describedby=&quot;email-feedback&quot;
+  /&gt;
 
-									<label for="email-esm-again"
-										>Verify email</label
-									>
-									<input
-										id="email-esm-again"
-										type="email"
-										required
-										aria-describedby="email-feedback"
-									/>
-								</form-matching-fields>
-								<button type="submit">Submit</button>
-								<p
-									id="email-feedback"
-									class="feedback"
-									role="status"
-								></p>
-							</form>
-						</div>
-					</tabbed-interface>
-				</div>
+  &lt;label for=&quot;email-esm-again&quot;&gt;Verify email&lt;/label&gt;
+  &lt;input
+    id=&quot;email-esm-again&quot;
+    type=&quot;email&quot;
+    required=&quot;&quot;
+    aria-describedby=&quot;email-feedback&quot;
+  /&gt;
+<mark>&lt;/form-matching-fields&gt;</mark>
+&lt;p id=&quot;email-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;</code></pre>
+							</micro-lighter>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
+							<div class="demo" data-demo-label="Live example">
+								<form
+									data-native-error="Check this field’s required value and format."
+									data-success="The values match. This demo has not sent your entries."
+									data-failed="Matching validation could not load. Native required and email checks still work; matching must be checked on the server. Reload to try again."
+								>
+									<form-matching-fields>
+										<label for="email-esm">Email</label>
+										<input
+											id="email-esm"
+											type="email"
+											required=""
+											aria-describedby="email-feedback"
+										/>
+
+										<label for="email-esm-again"
+											>Verify email</label
+										>
+										<input
+											id="email-esm-again"
+											type="email"
+											required=""
+											aria-describedby="email-feedback"
+										/>
+									</form-matching-fields>
+									<button type="submit">Submit</button>
+									<p
+										id="email-feedback"
+										class="feedback"
+										role="status"
+									></p>
+								</form>
+							</div>
+						</tabbed-interface>
+					</div>
+				</section>
 			</section>
-
 			<section class="demo-section" id="custom-mismatch-message">
 				<h2>Custom message</h2>
-				<p>
-					Use <code>validation-message</code> with
-					<code>{label_1}</code> and <code>{label_2}</code> to match
-					your application’s vocabulary before translating it.
-				</p>
-				<div class="code-demo-pair">
-					<tabbed-interface data-demo-tabs presentation="linear">
-						<h3 data-demo-tab="code" hidden>Code</h3>
-						<micro-lighter
-							class="code-panel"
-							language="html"
-							controls="copy"
-							data-label="HTML"
-						>
-							<pre
-								aria-label="Custom message code 4"
-								tabindex="0"
-							><code><mark>&lt;form-matching-fields validation-message="Please make sure {label_2} matches {label_1}."&gt;</mark>
-  &lt;label for="email-esm-custom"&gt;Email&lt;/label&gt;
-  &lt;input id="email-esm-custom" type="email" required&gt;
-  &lt;label for="email-esm-custom-again"&gt;Verify email&lt;/label&gt;
-  &lt;input id="email-esm-custom-again" type="email" required&gt;
-<mark>&lt;/form-matching-fields&gt;</mark></code></pre>
-						</micro-lighter>
-						<h3 data-demo-tab="live" hidden>Live example</h3>
-						<div class="demo" data-demo-label="Live example">
-							<form
-								data-native-error="Check this field’s required value and format."
-								data-success="The values match. This demo has not sent your entries."
+				<section class="demo-section" id="esm-custom-mismatch-message">
+					<h3>Custom message</h3>
+					<p>
+						Use <code>validation-message</code> with
+						<code>{label_1}</code> and <code>{label_2}</code> to
+						match your application’s vocabulary before translating
+						it.
+					</p>
+
+					<div class="code-demo-pair">
+						<tabbed-interface data-demo-tabs presentation="linear">
+							<h4 data-demo-tab="code" hidden>Code</h4>
+							<micro-lighter
+								class="code-panel"
+								language="html"
+								controls="copy"
+								data-label="HTML"
 							>
-								<form-matching-fields
-									validation-message="Please make sure {label_2} matches {label_1}."
+								<pre
+									tabindex="0"
+									aria-label="Custom message code 4"
+									data-language="html"
+								><code><mark>&lt;form-matching-fields
+  validation-message=&quot;Please make sure {label_2} matches {label_1}.&quot;
+&gt;</mark>
+  &lt;label for=&quot;email-esm-custom&quot;&gt;Email&lt;/label&gt;
+  &lt;input
+    id=&quot;email-esm-custom&quot;
+    type=&quot;email&quot;
+    required=&quot;&quot;
+    aria-describedby=&quot;custom-feedback&quot;
+  /&gt;
+
+  &lt;label for=&quot;email-esm-custom-again&quot;&gt;Verify email&lt;/label&gt;
+  &lt;input
+    id=&quot;email-esm-custom-again&quot;
+    type=&quot;email&quot;
+    required=&quot;&quot;
+    aria-describedby=&quot;custom-feedback&quot;
+  /&gt;
+<mark>&lt;/form-matching-fields&gt;</mark>
+&lt;p id=&quot;custom-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;</code></pre>
+							</micro-lighter>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
+							<div class="demo" data-demo-label="Live example">
+								<form
+									data-native-error="Check this field’s required value and format."
+									data-success="The values match. This demo has not sent your entries."
+									data-failed="Matching validation could not load. Native required and email checks still work; matching must be checked on the server. Reload to try again."
 								>
-									<label for="email-esm-custom">Email</label>
-									<input
-										id="email-esm-custom"
-										type="email"
-										required
-										aria-describedby="custom-feedback"
-									/>
-
-									<label for="email-esm-custom-again"
-										>Verify email</label
+									<form-matching-fields
+										validation-message="Please make sure {label_2} matches {label_1}."
 									>
-									<input
-										id="email-esm-custom-again"
-										type="email"
-										required
-										aria-describedby="custom-feedback"
-									/>
-								</form-matching-fields>
-								<button type="submit">Submit</button>
-								<p
-									id="custom-feedback"
-									class="feedback"
-									role="status"
-								></p>
-							</form>
-						</div>
-					</tabbed-interface>
-				</div>
-			</section>
+										<label for="email-esm-custom"
+											>Email</label
+										>
+										<input
+											id="email-esm-custom"
+											type="email"
+											required=""
+											aria-describedby="custom-feedback"
+										/>
 
+										<label for="email-esm-custom-again"
+											>Verify email</label
+										>
+										<input
+											id="email-esm-custom-again"
+											type="email"
+											required=""
+											aria-describedby="custom-feedback"
+										/>
+									</form-matching-fields>
+									<button type="submit">Submit</button>
+									<p
+										id="custom-feedback"
+										class="feedback"
+										role="status"
+									></p>
+								</form>
+							</div>
+						</tabbed-interface>
+					</div>
+				</section>
+			</section>
 			<section class="demo-section" id="hindi-mismatch-message">
 				<h2>Localized message (Hindi)</h2>
-				<p>
-					Translate the labels, mismatch message, and demo feedback.
-					Native required messages follow the browser’s language.
-				</p>
-				<div class="code-demo-pair">
-					<tabbed-interface data-demo-tabs presentation="linear">
-						<h3 data-demo-tab="code" hidden>Code</h3>
-						<micro-lighter
-							class="code-panel"
-							language="html"
-							controls="copy"
-							data-label="HTML"
-						>
-							<pre
-								lang="hi"
-								data-language="html"
-								aria-label="हिंदी सत्यापन संदेश का कोड"
-								tabindex="0"
-							><code><mark>&lt;form-matching-fields validation-message="{label_1} और {label_2} का मान समान होना चाहिए।"&gt;</mark>
-  &lt;label for="password-esm-hi"&gt;पासवर्ड&lt;/label&gt;
-  &lt;input id="password-esm-hi" type="password" required&gt;
-  &lt;label for="password-esm-hi-again"&gt;पासवर्ड फिर से&lt;/label&gt;
-  &lt;input id="password-esm-hi-again" type="password" required&gt;
-<mark>&lt;/form-matching-fields&gt;</mark></code></pre>
-						</micro-lighter>
-						<h3 data-demo-tab="live" hidden>Live example</h3>
-						<div
-							class="demo"
-							data-demo-label="कार्यशील उदाहरण"
-							lang="hi"
-						>
-							<form
-								data-native-error="इस फ़ील्ड का आवश्यक मान और प्रारूप जाँचें।"
-								data-failed="मिलान की जाँच उपलब्ध नहीं है। ब्राउज़र की सामान्य जाँच काम करती है; सर्वर पर मानों का मिलान जाँचें। फिर से कोशिश करने के लिए पेज रीलोड करें।"
-								data-success="मान समान हैं। इस डेमो ने आपकी जानकारी नहीं भेजी है।"
-							>
-								<form-matching-fields
-									validation-message="{label_1} और {label_2} का मान समान होना चाहिए।"
-								>
-									<label for="password-esm-hi">पासवर्ड</label>
-									<input
-										id="password-esm-hi"
-										type="password"
-										required
-										aria-describedby="hindi-feedback"
-									/>
+				<section class="demo-section" id="esm-hindi-mismatch-message">
+					<h3>Localized message (Hindi)</h3>
+					<p>
+						Translate the labels, mismatch message, and demo
+						feedback. Native required messages follow the browser’s
+						language.
+					</p>
 
-									<label for="password-esm-hi-again"
-										>पासवर्ड फिर से</label
+					<div class="code-demo-pair">
+						<tabbed-interface data-demo-tabs presentation="linear">
+							<h4 data-demo-tab="code" hidden>Code</h4>
+							<micro-lighter
+								class="code-panel"
+								language="html"
+								controls="copy"
+								data-label="HTML"
+							>
+								<pre
+									tabindex="0"
+									aria-label="हिंदी सत्यापन संदेश का कोड"
+									lang="hi"
+									data-language="html"
+								><code><mark>&lt;form-matching-fields
+  validation-message=&quot;{label_1} और {label_2} का मान समान होना चाहिए।&quot;
+&gt;</mark>
+  &lt;label for=&quot;password-esm-hi&quot;&gt;पासवर्ड&lt;/label&gt;
+  &lt;input
+    id=&quot;password-esm-hi&quot;
+    type=&quot;password&quot;
+    required=&quot;&quot;
+    aria-describedby=&quot;hindi-feedback&quot;
+  /&gt;
+
+  &lt;label for=&quot;password-esm-hi-again&quot;&gt;पासवर्ड फिर से&lt;/label&gt;
+  &lt;input
+    id=&quot;password-esm-hi-again&quot;
+    aria-describedby=&quot;hindi-feedback&quot;
+    type=&quot;password&quot;
+    required=&quot;&quot;
+  /&gt;
+<mark>&lt;/form-matching-fields&gt;</mark>
+&lt;p id=&quot;hindi-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;</code></pre>
+							</micro-lighter>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
+							<div
+								class="demo"
+								data-demo-label="कार्यशील उदाहरण"
+								lang="hi"
+							>
+								<form
+									data-native-error="इस फ़ील्ड का आवश्यक मान और प्रारूप जाँचें।"
+									data-failed="मिलान की जाँच उपलब्ध नहीं है। ब्राउज़र की सामान्य जाँच काम करती है; सर्वर पर मानों का मिलान जाँचें। फिर से कोशिश करने के लिए पेज रीलोड करें।"
+									data-success="मान समान हैं। इस डेमो ने आपकी जानकारी नहीं भेजी है।"
+								>
+									<form-matching-fields
+										validation-message="{label_1} और {label_2} का मान समान होना चाहिए।"
 									>
-									<input
-										id="password-esm-hi-again"
-										aria-describedby="hindi-feedback"
-										type="password"
-										required
-									/>
-								</form-matching-fields>
-								<button type="submit">जमा करें</button>
-								<p
-									id="hindi-feedback"
-									class="feedback"
-									role="status"
-								></p>
-							</form>
-						</div>
-					</tabbed-interface>
-				</div>
+										<label for="password-esm-hi"
+											>पासवर्ड</label
+										>
+										<input
+											id="password-esm-hi"
+											type="password"
+											required=""
+											aria-describedby="hindi-feedback"
+										/>
+
+										<label for="password-esm-hi-again"
+											>पासवर्ड फिर से</label
+										>
+										<input
+											id="password-esm-hi-again"
+											aria-describedby="hindi-feedback"
+											type="password"
+											required=""
+										/>
+									</form-matching-fields>
+									<button type="submit">जमा करें</button>
+									<p
+										id="hindi-feedback"
+										class="feedback"
+										role="status"
+									></p>
+								</form>
+							</div>
+						</tabbed-interface>
+					</div>
+				</section>
+			</section>
+			<section class="api-reference">
+				<h2>API Reference</h2>
+				<p>
+					For complete documentation of behavior and browser support,
+					see the
+					<a
+						href="https://github.com/aarongustafson/form-matching-fields/blob/main/README.md"
+						>README</a
+					>.
+				</p>
 			</section>
 		</main>
+
 		<footer>
 			<p>
 				Made with ❤️ by
@@ -382,12 +476,14 @@
 				>.
 			</p>
 		</footer>
+
 		<script type="module">
 			document.addEventListener('submit', (event) => {
 				event.preventDefault();
 			});
 			try {
-				const { enhanceDemos } = await import('./demo.js');
+				const { enhanceDemos } =
+					await import('../examples/feedback.js');
 				await enhanceDemos(async () => {
 					const { FormMatchingFieldsElement } =
 						await import('https://esm.sh/@aarongustafson/form-matching-fields@1.2.0/form-matching-fields.js?bundle&target=es2022');
@@ -405,6 +501,7 @@
 				status.textContent = status.dataset.failed;
 			}
 		</script>
+		<script type="module" src="./example-behaviors.js"></script>
 		<script type="module" src="./code-examples.js"></script>
 	</body>
 </html>

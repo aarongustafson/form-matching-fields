@@ -1,0 +1,26 @@
+{
+	"id": "unpkg-hindi-mismatch-message",
+	"title": "Localized message (Hindi)",
+	"description": "unpkg/hindi-mismatch-message/description.html",
+	"lang": "hi",
+	"dir": "ltr",
+	"labels": {
+		"code": "हिंदी सत्यापन संदेश का कोड",
+		"live": "कार्यशील उदाहरण"
+	},
+	"storybook": false,
+	"live": {
+		"html": "unpkg/hindi-mismatch-message/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount"
+		}
+	},
+	"sources": [
+		{
+			"file": "unpkg/hindi-mismatch-message/example.html",
+			"language": "html",
+			"include": ["L6-L23", "L25-L25"]
+		}
+	]
+}

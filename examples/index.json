@@ -1,0 +1,120 @@
+{
+	"schemaVersion": 1,
+	"repository": "aarongustafson/form-matching-fields",
+	"component": {
+		"package": "@aarongustafson/form-matching-fields",
+		"tagName": "form-matching-fields",
+		"registrationExport": "./define.js"
+	},
+	"publicFiles": [
+		"index.js",
+		"define.js",
+		"form-matching-fields.js",
+		"custom-elements.json"
+	],
+	"styles": ["styles.css"],
+	"pages": [
+		{
+			"output": "demo/index.html",
+			"title": "<form-matching-fields> Web Component Demo",
+			"eyebrow": "Web component / Examples",
+			"introduction": "index/introduction.html",
+			"notice": "index/notice.html",
+			"registration": "index/registration.html",
+			"sections": [
+				{
+					"id": "password-example",
+					"title": "Password Confirmation",
+					"description": "index/password-confirmation/section.html",
+					"examples": ["password-confirmation.json"]
+				},
+				{
+					"id": "email-example",
+					"title": "Email Verification",
+					"description": "index/email-verification/section.html",
+					"examples": ["email-verification.json"]
+				},
+				{
+					"id": "message-vocabulary",
+					"title": "Custom Message",
+					"description": "index/custom-mismatch-message/section.html",
+					"examples": ["custom-mismatch-message.json"]
+				},
+				{
+					"id": "translated-message",
+					"title": "Localized Message (Hindi)",
+					"description": "index/hindi-mismatch-message/section.html",
+					"examples": ["hindi-mismatch-message.json"]
+				}
+			]
+		},
+		{
+			"output": "demo/esm.html",
+			"title": "form-matching-fields via esm.sh",
+			"eyebrow": "Web component / esm",
+			"introduction": "esm/introduction.html",
+			"notice": "esm/notice.html",
+			"registration": "esm/registration.html",
+			"sections": [
+				{
+					"id": "password-confirmation",
+					"title": "Password confirmation",
+					"description": "esm/password-confirmation/section.html",
+					"examples": ["esm-password-confirmation.json"]
+				},
+				{
+					"id": "email-verification",
+					"title": "Email verification",
+					"description": "esm/email-verification/section.html",
+					"examples": ["esm-email-verification.json"]
+				},
+				{
+					"id": "custom-mismatch-message",
+					"title": "Custom message",
+					"description": "esm/custom-mismatch-message/section.html",
+					"examples": ["esm-custom-mismatch-message.json"]
+				},
+				{
+					"id": "hindi-mismatch-message",
+					"title": "Localized message (Hindi)",
+					"description": "esm/hindi-mismatch-message/section.html",
+					"examples": ["esm-hindi-mismatch-message.json"]
+				}
+			]
+		},
+		{
+			"output": "demo/unpkg.html",
+			"title": "form-matching-fields via unpkg",
+			"eyebrow": "Web component / unpkg",
+			"introduction": "unpkg/introduction.html",
+			"notice": "unpkg/notice.html",
+			"registration": "unpkg/registration.html",
+			"sections": [
+				{
+					"id": "password-confirmation",
+					"title": "Password confirmation",
+					"description": "unpkg/password-confirmation/section.html",
+					"examples": ["unpkg-password-confirmation.json"]
+				},
+				{
+					"id": "email-verification",
+					"title": "Email verification",
+					"description": "unpkg/email-verification/section.html",
+					"examples": ["unpkg-email-verification.json"]
+				},
+				{
+					"id": "custom-mismatch-message",
+					"title": "Custom message",
+					"description": "unpkg/custom-mismatch-message/section.html",
+					"examples": ["unpkg-custom-mismatch-message.json"]
+				},
+				{
+					"id": "hindi-mismatch-message",
+					"title": "Localized message (Hindi)",
+					"description": "unpkg/hindi-mismatch-message/section.html",
+					"examples": ["unpkg-hindi-mismatch-message.json"]
+				}
+			]
+		}
+	]
+}

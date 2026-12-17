@@ -94,10 +94,43 @@ describe('demo feedback', () => {
 		document.body.innerHTML = '';
 	});
 
+	it('mounts independent roots, refreshes retained errors, and disposes before remounting', async () => {
+		document.body.innerHTML = `
+			<div id="one"><form data-native-error="Required"><input required>
+			<p role="status">Earlier error</p></form></div>
+			<div id="two"><form><input><p role="status">Untouched</p></form></div>`;
+		const { mount } = await import('../examples/feedback.js');
+		const root = document.querySelector('#one');
+		const field = root.querySelector('input');
+		field.value = 'Edited before mounting';
+		const cleanup = mount(root);
+		const feedback = root.querySelector('[role="status"]');
+		expect(feedback.textContent).toBe('');
+		field.setCustomValidity('Current error');
+		field.dispatchEvent(new Event('invalid'));
+		expect(feedback.textContent).toBe('Current error');
+		expect(document.querySelector('#two [role="status"]').textContent).toBe(
+			'Untouched',
+		);
+		cleanup();
+		feedback.textContent = 'Disposed';
+		field.dispatchEvent(new Event('invalid'));
+		expect(feedback.textContent).toBe('Disposed');
+		const disposeAgain = mount(root);
+		expect(feedback.textContent).toBe('Current error');
+		field.setCustomValidity('');
+		field.dispatchEvent(
+			new CustomEvent('form-matching-fields:change', { bubbles: true }),
+		);
+		expect(feedback.textContent).toBe('');
+		disposeAgain();
+	});
+
 	it('refreshes reported feedback after a matching-state event such as reset', async () => {
 		document.body.innerHTML = `<p data-enhancement-status data-ready="Ready"></p>
 			<form><input><p role="status"></p></form>`;
-		const { enhanceDemos } = await import('../demo/demo.js');
+		const { enhanceDemos, mount } = await import('../examples/feedback.js');
+		mount(document);
 		await enhanceDemos(() => Promise.resolve());
 		const field = document.querySelector('input');
 		const feedback = document.querySelector('form [role="status"]');
@@ -118,7 +151,8 @@ describe('demo feedback', () => {
 		document.body.innerHTML = `<p data-enhancement-status data-ready="Ready">Loading</p>
 			<form data-native-error="Check this field."><input required><p role="status"></p></form>
 			<form data-native-error="Check this field."><input required><p role="status"></p></form>`;
-		const { enhanceDemos } = await import('../demo/demo.js');
+		const { enhanceDemos, mount } = await import('../examples/feedback.js');
+		mount(document);
 		let release;
 		const loading = enhanceDemos(
 			() =>
@@ -144,7 +178,8 @@ describe('demo feedback', () => {
 	it('keeps native invalid handling and writes validation messages as text', async () => {
 		document.body.innerHTML = `<p data-enhancement-status data-ready="Ready" data-failed="Unavailable">Loading</p>
 			<form data-success="Accepted"><input required aria-describedby="feedback"><button>Submit</button><p id="feedback" role="status"></p></form>`;
-		const { enhanceDemos } = await import('../demo/demo.js');
+		const { enhanceDemos, mount } = await import('../examples/feedback.js');
+		mount(document);
 		await enhanceDemos(() => Promise.resolve());
 		const field = document.querySelector('input');
 		const feedback = document.querySelector('[role="status"]');
@@ -167,7 +202,8 @@ describe('demo feedback', () => {
 		document.body.innerHTML = `<p data-enhancement-status data-ready="Ready"></p>
 			<form data-native-error="Check this field’s required value and format.">
 			<input type="email" required><p role="status"></p></form>`;
-		const { enhanceDemos } = await import('../demo/demo.js');
+		const { enhanceDemos, mount } = await import('../examples/feedback.js');
+		mount(document);
 		await enhanceDemos(() => Promise.resolve());
 		const field = document.querySelector('input');
 		field.value = 'private-entry';
@@ -184,8 +220,9 @@ describe('demo feedback', () => {
 
 	it('reports loading failure and still prevents demo form navigation', async () => {
 		document.body.innerHTML = `<p data-enhancement-status data-failed="Native validation only">Loading</p>
-			<form data-success="Not sent"><input required><p role="status"></p></form>`;
-		const { enhanceDemos } = await import('../demo/demo.js');
+			<form data-success="Not sent" data-failed="Native validation only"><input required><p role="status"></p></form>`;
+		const { enhanceDemos, mount } = await import('../examples/feedback.js');
+		mount(document);
 		await enhanceDemos(() => Promise.reject(new Error('Offline')));
 		expect(
 			document.querySelector('[data-enhancement-status]').textContent,

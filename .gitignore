@@ -3,3 +3,5 @@ coverage/
 .DS_Store
 playwright-report/
 test-results/
+_site/
+.release-contract-fixture-*/

@@ -1,0 +1,27 @@
+<form
+	data-native-error="इस फ़ील्ड का आवश्यक मान और प्रारूप जाँचें।"
+	data-failed="मिलान की जाँच उपलब्ध नहीं है। ब्राउज़र की सामान्य जाँच काम करती है; सर्वर पर मानों का मिलान जाँचें। फिर से कोशिश करने के लिए पेज रीलोड करें।"
+	data-success="मान समान हैं। इस डेमो ने आपकी जानकारी नहीं भेजी है।"
+>
+	<form-matching-fields
+		validation-message="{label_1} और {label_2} का मान समान होना चाहिए।"
+	>
+		<label for="password-esm-hi">पासवर्ड</label>
+		<input
+			id="password-esm-hi"
+			type="password"
+			required=""
+			aria-describedby="hindi-feedback"
+		/>
+
+		<label for="password-esm-hi-again">पासवर्ड फिर से</label>
+		<input
+			id="password-esm-hi-again"
+			aria-describedby="hindi-feedback"
+			type="password"
+			required=""
+		/>
+	</form-matching-fields>
+	<button type="submit">जमा करें</button>
+	<p id="hindi-feedback" class="feedback" role="status"></p>
+</form>

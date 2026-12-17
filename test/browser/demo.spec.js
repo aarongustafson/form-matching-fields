@@ -152,6 +152,35 @@ async function demo(page, name) {
 }
 
 for (const name of pages) {
+	test(`${name}: each rendered example mounts once`, async ({ page }) => {
+		await page.addInitScript(() => {
+			globalThis.exampleMountedRoots = [];
+		});
+		await page.route('**/examples/feedback.js', (route) =>
+			route.fulfill({
+				contentType: 'text/javascript',
+				body: `
+					import { mount as mountActual } from './feedback.js?ownership-proof';
+					export * from './feedback.js?ownership-proof';
+					export function mount(root) {
+						const cleanup = mountActual(root);
+						globalThis.exampleMountedRoots.push(root);
+						return cleanup;
+					}
+				`,
+			}),
+		);
+		await demo(page, name);
+		await expect
+			.poll(() =>
+				page.evaluate(() => ({
+					mounts: globalThis.exampleMountedRoots.length,
+					uniqueRoots: new Set(globalThis.exampleMountedRoots).size,
+				})),
+			)
+			.toEqual({ mounts: 4, uniqueRoots: 4 });
+	});
+
 	test(`${name}: native keyboard validation, mismatch recovery, and localized feedback`, async ({
 		page,
 	}) => {
@@ -636,7 +665,9 @@ test.describe('helper import failure', () => {
 		test(`${name}: failed helper import prevents navigation and preserves entries`, async ({
 			page,
 		}) => {
-			await page.route('**/demo/demo.js', (route) => route.abort());
+			await page.route('**/examples/feedback.js', (route) =>
+				route.abort(),
+			);
 			await page.goto(`/demo/${name}`);
 			let navigations = 0;
 			page.on('framenavigated', (frame) => {

@@ -1,0 +1,367 @@
+{
+	"schemaVersion": 1,
+	"repository": "aarongustafson/form-matching-fields",
+	"component": {
+		"package": "@aarongustafson/form-matching-fields",
+		"tagName": "form-matching-fields",
+		"registrationExport": "./define.js",
+		"version": "1.2.0"
+	},
+	"styles": "/* Component-specific examples only. See README.md before adding styles. */\n.feedback:not(:empty) {\n\tborder-inline-start: 0.25rem solid currentColor;\n\tpadding-inline-start: 0.75rem;\n\tfont-weight: bold;\n}\n",
+	"publicFiles": [
+		"index.js",
+		"define.js",
+		"form-matching-fields.js",
+		"custom-elements.json"
+	],
+	"examples": [
+		{
+			"id": "password-confirmation",
+			"title": "Password + Password again",
+			"description": "",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Password + Password again code 1",
+				"live": "Live example"
+			},
+			"storybook": true,
+			"live": {
+				"html": "index/password-confirmation/example.html",
+				"behavior": { "file": "feedback.js", "export": "mount" }
+			},
+			"sources": [
+				{
+					"file": "index/password-confirmation/example.html",
+					"language": "html",
+					"code": "<form-matching-fields>\n  <label for=\"password\">Password</label>\n  <input\n    id=\"password\"\n    aria-describedby=\"password-feedback\"\n    type=\"password\"\n    required=\"\"\n  />\n\n  <label for=\"password-again\">Password again</label>\n  <input\n    id=\"password-again\"\n    aria-describedby=\"password-feedback\"\n    type=\"password\"\n    required=\"\"\n  />\n</form-matching-fields>\n<p id=\"password-feedback\" class=\"feedback\" role=\"status\"></p>",
+					"marked": "<mark>&lt;form-matching-fields&gt;</mark>\n  &lt;label for=&quot;password&quot;&gt;Password&lt;/label&gt;\n  &lt;input\n    id=&quot;password&quot;\n    aria-describedby=&quot;password-feedback&quot;\n    type=&quot;password&quot;\n    required=&quot;&quot;\n  /&gt;\n\n  &lt;label for=&quot;password-again&quot;&gt;Password again&lt;/label&gt;\n  &lt;input\n    id=&quot;password-again&quot;\n    aria-describedby=&quot;password-feedback&quot;\n    type=&quot;password&quot;\n    required=&quot;&quot;\n  /&gt;\n<mark>&lt;/form-matching-fields&gt;</mark>\n&lt;p id=&quot;password-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;"
+				}
+			],
+			"html": "<form\n\tdata-native-error=\"Check this field’s required value and format.\"\n\tdata-success=\"The values match. This demo has not sent your entries.\"\n\tdata-failed=\"Matching validation could not load. Native required and email checks still work; matching must be checked on the server. Reload to try again.\"\n>\n\t<form-matching-fields>\n\t\t<label for=\"password\">Password</label>\n\t\t<input\n\t\t\tid=\"password\"\n\t\t\taria-describedby=\"password-feedback\"\n\t\t\ttype=\"password\"\n\t\t\trequired=\"\"\n\t\t/>\n\n\t\t<label for=\"password-again\">Password again</label>\n\t\t<input\n\t\t\tid=\"password-again\"\n\t\t\taria-describedby=\"password-feedback\"\n\t\t\ttype=\"password\"\n\t\t\trequired=\"\"\n\t\t/>\n\t</form-matching-fields>\n\t<button type=\"submit\">Submit</button>\n\t<p id=\"password-feedback\" class=\"feedback\" role=\"status\"></p>\n</form>\n",
+			"styles": "",
+			"behavior": "export function mount(root) {\n\tconst disposals = [];\n\tfor (const form of root.querySelectorAll('form')) {\n\t\tconst feedback = form.querySelector('[role=\"status\"]');\n\t\tif (!feedback) continue;\n\t\tlet reported =\n\t\t\tBoolean(feedback.textContent) &&\n\t\t\tfeedback.textContent !== form.dataset.success;\n\t\tconst update = () => {\n\t\t\tconst invalid = [...form.elements].find(\n\t\t\t\t(field) => field.willValidate && !field.validity.valid,\n\t\t\t);\n\t\t\t// Native browser messages can echo an email address or other entry.\n\t\t\tfeedback.textContent = invalid\n\t\t\t\t? invalid.validity.customError\n\t\t\t\t\t? invalid.validationMessage\n\t\t\t\t\t: form.dataset.nativeError\n\t\t\t\t: '';\n\t\t};\n\t\tconst refresh = () => {\n\t\t\tif (reported) update();\n\t\t};\n\t\tconst invalid = () => {\n\t\t\treported = true;\n\t\t\tupdate();\n\t\t};\n\t\tconst input = () => {\n\t\t\tif (reported) update();\n\t\t\telse feedback.textContent = '';\n\t\t};\n\t\tconst submit = (event) => {\n\t\t\tevent.preventDefault();\n\t\t\treported = false;\n\t\t\tfeedback.textContent =\n\t\t\t\tglobalThis.customElements?.get('form-matching-fields') &&\n\t\t\t\t!form.hasAttribute('data-matching-unavailable')\n\t\t\t\t\t? form.dataset.success\n\t\t\t\t\t: form.dataset.failed;\n\t\t};\n\t\tform.addEventListener('form-matching-fields:change', refresh);\n\t\tform.addEventListener('invalid', invalid, true);\n\t\tform.addEventListener('input', input);\n\t\tform.addEventListener('submit', submit);\n\t\tdisposals.push(() => {\n\t\t\tform.removeEventListener('form-matching-fields:change', refresh);\n\t\t\tform.removeEventListener('invalid', invalid, true);\n\t\t\tform.removeEventListener('input', input);\n\t\t\tform.removeEventListener('submit', submit);\n\t\t});\n\t\trefresh();\n\t}\n\treturn () => {\n\t\tfor (const dispose of disposals) dispose();\n\t};\n}\n\nexport async function enhanceDemos(load, root = document) {\n\tconst status = root.querySelector('[data-enhancement-status]');\n\ttry {\n\t\tawait load();\n\t\tif (!globalThis.customElements?.get('form-matching-fields')) {\n\t\t\tthrow new Error('Component registration unavailable');\n\t\t}\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.removeAttribute('data-matching-unavailable');\n\t\t\tform.dispatchEvent(new CustomEvent('form-matching-fields:change'));\n\t\t}\n\t\tstatus.textContent = status.dataset.ready;\n\t} catch {\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.setAttribute('data-matching-unavailable', '');\n\t\t}\n\t\tstatus.textContent = status.dataset.failed;\n\t}\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "email-verification",
+			"title": "Email + Verify email",
+			"description": "",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Email + Verify email code 2",
+				"live": "Live example"
+			},
+			"storybook": true,
+			"live": {
+				"html": "index/email-verification/example.html",
+				"behavior": { "file": "feedback.js", "export": "mount" }
+			},
+			"sources": [
+				{
+					"file": "index/email-verification/example.html",
+					"language": "html",
+					"code": "<form-matching-fields>\n  <label for=\"email\">Email</label>\n  <input\n    id=\"email\"\n    type=\"email\"\n    required=\"\"\n    aria-describedby=\"email-feedback\"\n  />\n\n  <label for=\"email-again\">Verify email</label>\n  <input\n    id=\"email-again\"\n    aria-describedby=\"email-feedback\"\n    type=\"email\"\n    required=\"\"\n  />\n</form-matching-fields>\n<p id=\"email-feedback\" class=\"feedback\" role=\"status\"></p>",
+					"marked": "<mark>&lt;form-matching-fields&gt;</mark>\n  &lt;label for=&quot;email&quot;&gt;Email&lt;/label&gt;\n  &lt;input\n    id=&quot;email&quot;\n    type=&quot;email&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;email-feedback&quot;\n  /&gt;\n\n  &lt;label for=&quot;email-again&quot;&gt;Verify email&lt;/label&gt;\n  &lt;input\n    id=&quot;email-again&quot;\n    aria-describedby=&quot;email-feedback&quot;\n    type=&quot;email&quot;\n    required=&quot;&quot;\n  /&gt;\n<mark>&lt;/form-matching-fields&gt;</mark>\n&lt;p id=&quot;email-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;"
+				}
+			],
+			"html": "<form\n\tdata-native-error=\"Check this field’s required value and format.\"\n\tdata-success=\"The values match. This demo has not sent your entries.\"\n\tdata-failed=\"Matching validation could not load. Native required and email checks still work; matching must be checked on the server. Reload to try again.\"\n>\n\t<form-matching-fields>\n\t\t<label for=\"email\">Email</label>\n\t\t<input\n\t\t\tid=\"email\"\n\t\t\ttype=\"email\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"email-feedback\"\n\t\t/>\n\n\t\t<label for=\"email-again\">Verify email</label>\n\t\t<input\n\t\t\tid=\"email-again\"\n\t\t\taria-describedby=\"email-feedback\"\n\t\t\ttype=\"email\"\n\t\t\trequired=\"\"\n\t\t/>\n\t</form-matching-fields>\n\t<button type=\"submit\">Submit</button>\n\t<p id=\"email-feedback\" class=\"feedback\" role=\"status\"></p>\n</form>\n",
+			"styles": "",
+			"behavior": "export function mount(root) {\n\tconst disposals = [];\n\tfor (const form of root.querySelectorAll('form')) {\n\t\tconst feedback = form.querySelector('[role=\"status\"]');\n\t\tif (!feedback) continue;\n\t\tlet reported =\n\t\t\tBoolean(feedback.textContent) &&\n\t\t\tfeedback.textContent !== form.dataset.success;\n\t\tconst update = () => {\n\t\t\tconst invalid = [...form.elements].find(\n\t\t\t\t(field) => field.willValidate && !field.validity.valid,\n\t\t\t);\n\t\t\t// Native browser messages can echo an email address or other entry.\n\t\t\tfeedback.textContent = invalid\n\t\t\t\t? invalid.validity.customError\n\t\t\t\t\t? invalid.validationMessage\n\t\t\t\t\t: form.dataset.nativeError\n\t\t\t\t: '';\n\t\t};\n\t\tconst refresh = () => {\n\t\t\tif (reported) update();\n\t\t};\n\t\tconst invalid = () => {\n\t\t\treported = true;\n\t\t\tupdate();\n\t\t};\n\t\tconst input = () => {\n\t\t\tif (reported) update();\n\t\t\telse feedback.textContent = '';\n\t\t};\n\t\tconst submit = (event) => {\n\t\t\tevent.preventDefault();\n\t\t\treported = false;\n\t\t\tfeedback.textContent =\n\t\t\t\tglobalThis.customElements?.get('form-matching-fields') &&\n\t\t\t\t!form.hasAttribute('data-matching-unavailable')\n\t\t\t\t\t? form.dataset.success\n\t\t\t\t\t: form.dataset.failed;\n\t\t};\n\t\tform.addEventListener('form-matching-fields:change', refresh);\n\t\tform.addEventListener('invalid', invalid, true);\n\t\tform.addEventListener('input', input);\n\t\tform.addEventListener('submit', submit);\n\t\tdisposals.push(() => {\n\t\t\tform.removeEventListener('form-matching-fields:change', refresh);\n\t\t\tform.removeEventListener('invalid', invalid, true);\n\t\t\tform.removeEventListener('input', input);\n\t\t\tform.removeEventListener('submit', submit);\n\t\t});\n\t\trefresh();\n\t}\n\treturn () => {\n\t\tfor (const dispose of disposals) dispose();\n\t};\n}\n\nexport async function enhanceDemos(load, root = document) {\n\tconst status = root.querySelector('[data-enhancement-status]');\n\ttry {\n\t\tawait load();\n\t\tif (!globalThis.customElements?.get('form-matching-fields')) {\n\t\t\tthrow new Error('Component registration unavailable');\n\t\t}\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.removeAttribute('data-matching-unavailable');\n\t\t\tform.dispatchEvent(new CustomEvent('form-matching-fields:change'));\n\t\t}\n\t\tstatus.textContent = status.dataset.ready;\n\t} catch {\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.setAttribute('data-matching-unavailable', '');\n\t\t}\n\t\tstatus.textContent = status.dataset.failed;\n\t}\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "custom-mismatch-message",
+			"title": "Custom mismatch copy",
+			"description": "",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Custom mismatch copy code 3",
+				"live": "Live example"
+			},
+			"storybook": true,
+			"live": {
+				"html": "index/custom-mismatch-message/example.html",
+				"behavior": { "file": "feedback.js", "export": "mount" }
+			},
+			"sources": [
+				{
+					"file": "index/custom-mismatch-message/example.html",
+					"language": "html",
+					"code": "<form-matching-fields\n  validation-message=\"Please make sure {label_2} matches {label_1}.\"\n  first-field-label=\"your email address\"\n  second-field-label=\"the confirmation\"\n>\n  <label for=\"email-custom\">Email</label>\n  <input\n    id=\"email-custom\"\n    aria-describedby=\"custom-feedback\"\n    type=\"email\"\n    required=\"\"\n  />\n\n  <label for=\"email-custom-again\">Verify email</label>\n  <input\n    id=\"email-custom-again\"\n    aria-describedby=\"custom-feedback\"\n    type=\"email\"\n    required=\"\"\n  />\n</form-matching-fields>\n<p id=\"custom-feedback\" class=\"feedback\" role=\"status\"></p>",
+					"marked": "<mark>&lt;form-matching-fields\n  validation-message=&quot;Please make sure {label_2} matches {label_1}.&quot;\n  first-field-label=&quot;your email address&quot;\n  second-field-label=&quot;the confirmation&quot;\n&gt;</mark>\n  &lt;label for=&quot;email-custom&quot;&gt;Email&lt;/label&gt;\n  &lt;input\n    id=&quot;email-custom&quot;\n    aria-describedby=&quot;custom-feedback&quot;\n    type=&quot;email&quot;\n    required=&quot;&quot;\n  /&gt;\n\n  &lt;label for=&quot;email-custom-again&quot;&gt;Verify email&lt;/label&gt;\n  &lt;input\n    id=&quot;email-custom-again&quot;\n    aria-describedby=&quot;custom-feedback&quot;\n    type=&quot;email&quot;\n    required=&quot;&quot;\n  /&gt;\n<mark>&lt;/form-matching-fields&gt;</mark>\n&lt;p id=&quot;custom-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;"
+				}
+			],
+			"html": "<form\n\tdata-native-error=\"Check this field’s required value and format.\"\n\tdata-success=\"The values match. This demo has not sent your entries.\"\n\tdata-failed=\"Matching validation could not load. Native required and email checks still work; matching must be checked on the server. Reload to try again.\"\n>\n\t<form-matching-fields\n\t\tvalidation-message=\"Please make sure {label_2} matches {label_1}.\"\n\t\tfirst-field-label=\"your email address\"\n\t\tsecond-field-label=\"the confirmation\"\n\t>\n\t\t<label for=\"email-custom\">Email</label>\n\t\t<input\n\t\t\tid=\"email-custom\"\n\t\t\taria-describedby=\"custom-feedback\"\n\t\t\ttype=\"email\"\n\t\t\trequired=\"\"\n\t\t/>\n\n\t\t<label for=\"email-custom-again\">Verify email</label>\n\t\t<input\n\t\t\tid=\"email-custom-again\"\n\t\t\taria-describedby=\"custom-feedback\"\n\t\t\ttype=\"email\"\n\t\t\trequired=\"\"\n\t\t/>\n\t</form-matching-fields>\n\t<button type=\"submit\">Submit</button>\n\t<p id=\"custom-feedback\" class=\"feedback\" role=\"status\"></p>\n</form>\n",
+			"styles": "",
+			"behavior": "export function mount(root) {\n\tconst disposals = [];\n\tfor (const form of root.querySelectorAll('form')) {\n\t\tconst feedback = form.querySelector('[role=\"status\"]');\n\t\tif (!feedback) continue;\n\t\tlet reported =\n\t\t\tBoolean(feedback.textContent) &&\n\t\t\tfeedback.textContent !== form.dataset.success;\n\t\tconst update = () => {\n\t\t\tconst invalid = [...form.elements].find(\n\t\t\t\t(field) => field.willValidate && !field.validity.valid,\n\t\t\t);\n\t\t\t// Native browser messages can echo an email address or other entry.\n\t\t\tfeedback.textContent = invalid\n\t\t\t\t? invalid.validity.customError\n\t\t\t\t\t? invalid.validationMessage\n\t\t\t\t\t: form.dataset.nativeError\n\t\t\t\t: '';\n\t\t};\n\t\tconst refresh = () => {\n\t\t\tif (reported) update();\n\t\t};\n\t\tconst invalid = () => {\n\t\t\treported = true;\n\t\t\tupdate();\n\t\t};\n\t\tconst input = () => {\n\t\t\tif (reported) update();\n\t\t\telse feedback.textContent = '';\n\t\t};\n\t\tconst submit = (event) => {\n\t\t\tevent.preventDefault();\n\t\t\treported = false;\n\t\t\tfeedback.textContent =\n\t\t\t\tglobalThis.customElements?.get('form-matching-fields') &&\n\t\t\t\t!form.hasAttribute('data-matching-unavailable')\n\t\t\t\t\t? form.dataset.success\n\t\t\t\t\t: form.dataset.failed;\n\t\t};\n\t\tform.addEventListener('form-matching-fields:change', refresh);\n\t\tform.addEventListener('invalid', invalid, true);\n\t\tform.addEventListener('input', input);\n\t\tform.addEventListener('submit', submit);\n\t\tdisposals.push(() => {\n\t\t\tform.removeEventListener('form-matching-fields:change', refresh);\n\t\t\tform.removeEventListener('invalid', invalid, true);\n\t\t\tform.removeEventListener('input', input);\n\t\t\tform.removeEventListener('submit', submit);\n\t\t});\n\t\trefresh();\n\t}\n\treturn () => {\n\t\tfor (const dispose of disposals) dispose();\n\t};\n}\n\nexport async function enhanceDemos(load, root = document) {\n\tconst status = root.querySelector('[data-enhancement-status]');\n\ttry {\n\t\tawait load();\n\t\tif (!globalThis.customElements?.get('form-matching-fields')) {\n\t\t\tthrow new Error('Component registration unavailable');\n\t\t}\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.removeAttribute('data-matching-unavailable');\n\t\t\tform.dispatchEvent(new CustomEvent('form-matching-fields:change'));\n\t\t}\n\t\tstatus.textContent = status.dataset.ready;\n\t} catch {\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.setAttribute('data-matching-unavailable', '');\n\t\t}\n\t\tstatus.textContent = status.dataset.failed;\n\t}\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "hindi-mismatch-message",
+			"title": "Hindi validation message",
+			"description": "",
+			"lang": "hi",
+			"dir": "ltr",
+			"labels": {
+				"code": "हिंदी सत्यापन संदेश का कोड",
+				"live": "कार्यशील उदाहरण"
+			},
+			"storybook": true,
+			"live": {
+				"html": "index/hindi-mismatch-message/example.html",
+				"behavior": { "file": "feedback.js", "export": "mount" }
+			},
+			"sources": [
+				{
+					"file": "index/hindi-mismatch-message/example.html",
+					"language": "html",
+					"code": "<form-matching-fields\n  validation-message=\"{label_1} और {label_2} का मान समान होना चाहिए।\"\n>\n  <label for=\"password-hi\">पासवर्ड</label>\n  <input\n    id=\"password-hi\"\n    aria-describedby=\"hindi-feedback\"\n    type=\"password\"\n    required=\"\"\n  />\n\n  <label for=\"password-hi-again\">पासवर्ड फिर से</label>\n  <input\n    id=\"password-hi-again\"\n    aria-describedby=\"hindi-feedback\"\n    type=\"password\"\n    required=\"\"\n  />\n</form-matching-fields>\n<p id=\"hindi-feedback\" class=\"feedback\" role=\"status\"></p>",
+					"marked": "<mark>&lt;form-matching-fields\n  validation-message=&quot;{label_1} और {label_2} का मान समान होना चाहिए।&quot;\n&gt;</mark>\n  &lt;label for=&quot;password-hi&quot;&gt;पासवर्ड&lt;/label&gt;\n  &lt;input\n    id=&quot;password-hi&quot;\n    aria-describedby=&quot;hindi-feedback&quot;\n    type=&quot;password&quot;\n    required=&quot;&quot;\n  /&gt;\n\n  &lt;label for=&quot;password-hi-again&quot;&gt;पासवर्ड फिर से&lt;/label&gt;\n  &lt;input\n    id=&quot;password-hi-again&quot;\n    aria-describedby=&quot;hindi-feedback&quot;\n    type=&quot;password&quot;\n    required=&quot;&quot;\n  /&gt;\n<mark>&lt;/form-matching-fields&gt;</mark>\n&lt;p id=&quot;hindi-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;"
+				}
+			],
+			"html": "<form\n\tdata-native-error=\"इस फ़ील्ड का आवश्यक मान और प्रारूप जाँचें।\"\n\tdata-failed=\"मिलान की जाँच उपलब्ध नहीं है। ब्राउज़र की सामान्य जाँच काम करती है; सर्वर पर मानों का मिलान जाँचें। फिर से कोशिश करने के लिए पेज रीलोड करें।\"\n\tdata-success=\"मान समान हैं। इस डेमो ने आपकी जानकारी नहीं भेजी है।\"\n>\n\t<form-matching-fields\n\t\tvalidation-message=\"{label_1} और {label_2} का मान समान होना चाहिए।\"\n\t>\n\t\t<label for=\"password-hi\">पासवर्ड</label>\n\t\t<input\n\t\t\tid=\"password-hi\"\n\t\t\taria-describedby=\"hindi-feedback\"\n\t\t\ttype=\"password\"\n\t\t\trequired=\"\"\n\t\t/>\n\n\t\t<label for=\"password-hi-again\">पासवर्ड फिर से</label>\n\t\t<input\n\t\t\tid=\"password-hi-again\"\n\t\t\taria-describedby=\"hindi-feedback\"\n\t\t\ttype=\"password\"\n\t\t\trequired=\"\"\n\t\t/>\n\t</form-matching-fields>\n\t<button type=\"submit\">जमा करें</button>\n\t<p id=\"hindi-feedback\" class=\"feedback\" role=\"status\"></p>\n</form>\n",
+			"styles": "",
+			"behavior": "export function mount(root) {\n\tconst disposals = [];\n\tfor (const form of root.querySelectorAll('form')) {\n\t\tconst feedback = form.querySelector('[role=\"status\"]');\n\t\tif (!feedback) continue;\n\t\tlet reported =\n\t\t\tBoolean(feedback.textContent) &&\n\t\t\tfeedback.textContent !== form.dataset.success;\n\t\tconst update = () => {\n\t\t\tconst invalid = [...form.elements].find(\n\t\t\t\t(field) => field.willValidate && !field.validity.valid,\n\t\t\t);\n\t\t\t// Native browser messages can echo an email address or other entry.\n\t\t\tfeedback.textContent = invalid\n\t\t\t\t? invalid.validity.customError\n\t\t\t\t\t? invalid.validationMessage\n\t\t\t\t\t: form.dataset.nativeError\n\t\t\t\t: '';\n\t\t};\n\t\tconst refresh = () => {\n\t\t\tif (reported) update();\n\t\t};\n\t\tconst invalid = () => {\n\t\t\treported = true;\n\t\t\tupdate();\n\t\t};\n\t\tconst input = () => {\n\t\t\tif (reported) update();\n\t\t\telse feedback.textContent = '';\n\t\t};\n\t\tconst submit = (event) => {\n\t\t\tevent.preventDefault();\n\t\t\treported = false;\n\t\t\tfeedback.textContent =\n\t\t\t\tglobalThis.customElements?.get('form-matching-fields') &&\n\t\t\t\t!form.hasAttribute('data-matching-unavailable')\n\t\t\t\t\t? form.dataset.success\n\t\t\t\t\t: form.dataset.failed;\n\t\t};\n\t\tform.addEventListener('form-matching-fields:change', refresh);\n\t\tform.addEventListener('invalid', invalid, true);\n\t\tform.addEventListener('input', input);\n\t\tform.addEventListener('submit', submit);\n\t\tdisposals.push(() => {\n\t\t\tform.removeEventListener('form-matching-fields:change', refresh);\n\t\t\tform.removeEventListener('invalid', invalid, true);\n\t\t\tform.removeEventListener('input', input);\n\t\t\tform.removeEventListener('submit', submit);\n\t\t});\n\t\trefresh();\n\t}\n\treturn () => {\n\t\tfor (const dispose of disposals) dispose();\n\t};\n}\n\nexport async function enhanceDemos(load, root = document) {\n\tconst status = root.querySelector('[data-enhancement-status]');\n\ttry {\n\t\tawait load();\n\t\tif (!globalThis.customElements?.get('form-matching-fields')) {\n\t\t\tthrow new Error('Component registration unavailable');\n\t\t}\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.removeAttribute('data-matching-unavailable');\n\t\t\tform.dispatchEvent(new CustomEvent('form-matching-fields:change'));\n\t\t}\n\t\tstatus.textContent = status.dataset.ready;\n\t} catch {\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.setAttribute('data-matching-unavailable', '');\n\t\t}\n\t\tstatus.textContent = status.dataset.failed;\n\t}\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "esm-password-confirmation",
+			"title": "Password confirmation",
+			"description": "",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Password confirmation code 2",
+				"live": "Live example"
+			},
+			"storybook": false,
+			"live": {
+				"html": "esm/password-confirmation/example.html",
+				"behavior": { "file": "feedback.js", "export": "mount" }
+			},
+			"sources": [
+				{
+					"file": "esm/registration.html",
+					"language": "html",
+					"code": "<script type=\"module\">\n      const { FormMatchingFieldsElement } =\n        await import('https://esm.sh/@aarongustafson/form-matching-fields@1.2.0/form-matching-fields.js?bundle&target=es2022');\n      if (!customElements.get('form-matching-fields')) {\n        customElements.define(\n          'form-matching-fields',\n          FormMatchingFieldsElement,\n        );\n      }\n</script>",
+					"marked": "<mark>&lt;script type=&quot;module&quot;&gt;\n      const { FormMatchingFieldsElement } =\n        await import('https://esm.sh/@aarongustafson/form-matching-fields@1.2.0/form-matching-fields.js?bundle&amp;target=es2022');\n      if (!customElements.get('form-matching-fields')) {\n        customElements.define(\n          'form-matching-fields',\n          FormMatchingFieldsElement,\n        );\n      }\n&lt;/script&gt;</mark>"
+				},
+				{
+					"file": "esm/password-confirmation/example.html",
+					"language": "html",
+					"code": "<form-matching-fields>\n  <label for=\"password-esm\">Password</label>\n  <input\n    id=\"password-esm\"\n    type=\"password\"\n    required=\"\"\n    aria-describedby=\"password-feedback\"\n  />\n\n  <label for=\"password-esm-again\">Password again</label>\n  <input\n    id=\"password-esm-again\"\n    type=\"password\"\n    required=\"\"\n    aria-describedby=\"password-feedback\"\n  />\n</form-matching-fields>\n<p id=\"password-feedback\" class=\"feedback\" role=\"status\"></p>",
+					"marked": "<mark>&lt;form-matching-fields&gt;</mark>\n  &lt;label for=&quot;password-esm&quot;&gt;Password&lt;/label&gt;\n  &lt;input\n    id=&quot;password-esm&quot;\n    type=&quot;password&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;password-feedback&quot;\n  /&gt;\n\n  &lt;label for=&quot;password-esm-again&quot;&gt;Password again&lt;/label&gt;\n  &lt;input\n    id=&quot;password-esm-again&quot;\n    type=&quot;password&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;password-feedback&quot;\n  /&gt;\n<mark>&lt;/form-matching-fields&gt;</mark>\n&lt;p id=&quot;password-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;"
+				}
+			],
+			"html": "<form\n\tdata-native-error=\"Check this field’s required value and format.\"\n\tdata-success=\"The values match. This demo has not sent your entries.\"\n\tdata-failed=\"Matching validation could not load. Native required and email checks still work; matching must be checked on the server. Reload to try again.\"\n>\n\t<form-matching-fields>\n\t\t<label for=\"password-esm\">Password</label>\n\t\t<input\n\t\t\tid=\"password-esm\"\n\t\t\ttype=\"password\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"password-feedback\"\n\t\t/>\n\n\t\t<label for=\"password-esm-again\">Password again</label>\n\t\t<input\n\t\t\tid=\"password-esm-again\"\n\t\t\ttype=\"password\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"password-feedback\"\n\t\t/>\n\t</form-matching-fields>\n\t<button type=\"submit\">Submit</button>\n\t<p id=\"password-feedback\" class=\"feedback\" role=\"status\"></p>\n</form>\n",
+			"styles": "",
+			"behavior": "export function mount(root) {\n\tconst disposals = [];\n\tfor (const form of root.querySelectorAll('form')) {\n\t\tconst feedback = form.querySelector('[role=\"status\"]');\n\t\tif (!feedback) continue;\n\t\tlet reported =\n\t\t\tBoolean(feedback.textContent) &&\n\t\t\tfeedback.textContent !== form.dataset.success;\n\t\tconst update = () => {\n\t\t\tconst invalid = [...form.elements].find(\n\t\t\t\t(field) => field.willValidate && !field.validity.valid,\n\t\t\t);\n\t\t\t// Native browser messages can echo an email address or other entry.\n\t\t\tfeedback.textContent = invalid\n\t\t\t\t? invalid.validity.customError\n\t\t\t\t\t? invalid.validationMessage\n\t\t\t\t\t: form.dataset.nativeError\n\t\t\t\t: '';\n\t\t};\n\t\tconst refresh = () => {\n\t\t\tif (reported) update();\n\t\t};\n\t\tconst invalid = () => {\n\t\t\treported = true;\n\t\t\tupdate();\n\t\t};\n\t\tconst input = () => {\n\t\t\tif (reported) update();\n\t\t\telse feedback.textContent = '';\n\t\t};\n\t\tconst submit = (event) => {\n\t\t\tevent.preventDefault();\n\t\t\treported = false;\n\t\t\tfeedback.textContent =\n\t\t\t\tglobalThis.customElements?.get('form-matching-fields') &&\n\t\t\t\t!form.hasAttribute('data-matching-unavailable')\n\t\t\t\t\t? form.dataset.success\n\t\t\t\t\t: form.dataset.failed;\n\t\t};\n\t\tform.addEventListener('form-matching-fields:change', refresh);\n\t\tform.addEventListener('invalid', invalid, true);\n\t\tform.addEventListener('input', input);\n\t\tform.addEventListener('submit', submit);\n\t\tdisposals.push(() => {\n\t\t\tform.removeEventListener('form-matching-fields:change', refresh);\n\t\t\tform.removeEventListener('invalid', invalid, true);\n\t\t\tform.removeEventListener('input', input);\n\t\t\tform.removeEventListener('submit', submit);\n\t\t});\n\t\trefresh();\n\t}\n\treturn () => {\n\t\tfor (const dispose of disposals) dispose();\n\t};\n}\n\nexport async function enhanceDemos(load, root = document) {\n\tconst status = root.querySelector('[data-enhancement-status]');\n\ttry {\n\t\tawait load();\n\t\tif (!globalThis.customElements?.get('form-matching-fields')) {\n\t\t\tthrow new Error('Component registration unavailable');\n\t\t}\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.removeAttribute('data-matching-unavailable');\n\t\t\tform.dispatchEvent(new CustomEvent('form-matching-fields:change'));\n\t\t}\n\t\tstatus.textContent = status.dataset.ready;\n\t} catch {\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.setAttribute('data-matching-unavailable', '');\n\t\t}\n\t\tstatus.textContent = status.dataset.failed;\n\t}\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "esm-email-verification",
+			"title": "Email verification",
+			"description": "",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Email verification code 3",
+				"live": "Live example"
+			},
+			"storybook": false,
+			"live": {
+				"html": "esm/email-verification/example.html",
+				"behavior": { "file": "feedback.js", "export": "mount" }
+			},
+			"sources": [
+				{
+					"file": "esm/email-verification/example.html",
+					"language": "html",
+					"code": "<form-matching-fields>\n  <label for=\"email-esm\">Email</label>\n  <input\n    id=\"email-esm\"\n    type=\"email\"\n    required=\"\"\n    aria-describedby=\"email-feedback\"\n  />\n\n  <label for=\"email-esm-again\">Verify email</label>\n  <input\n    id=\"email-esm-again\"\n    type=\"email\"\n    required=\"\"\n    aria-describedby=\"email-feedback\"\n  />\n</form-matching-fields>\n<p id=\"email-feedback\" class=\"feedback\" role=\"status\"></p>",
+					"marked": "<mark>&lt;form-matching-fields&gt;</mark>\n  &lt;label for=&quot;email-esm&quot;&gt;Email&lt;/label&gt;\n  &lt;input\n    id=&quot;email-esm&quot;\n    type=&quot;email&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;email-feedback&quot;\n  /&gt;\n\n  &lt;label for=&quot;email-esm-again&quot;&gt;Verify email&lt;/label&gt;\n  &lt;input\n    id=&quot;email-esm-again&quot;\n    type=&quot;email&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;email-feedback&quot;\n  /&gt;\n<mark>&lt;/form-matching-fields&gt;</mark>\n&lt;p id=&quot;email-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;"
+				}
+			],
+			"html": "<form\n\tdata-native-error=\"Check this field’s required value and format.\"\n\tdata-success=\"The values match. This demo has not sent your entries.\"\n\tdata-failed=\"Matching validation could not load. Native required and email checks still work; matching must be checked on the server. Reload to try again.\"\n>\n\t<form-matching-fields>\n\t\t<label for=\"email-esm\">Email</label>\n\t\t<input\n\t\t\tid=\"email-esm\"\n\t\t\ttype=\"email\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"email-feedback\"\n\t\t/>\n\n\t\t<label for=\"email-esm-again\">Verify email</label>\n\t\t<input\n\t\t\tid=\"email-esm-again\"\n\t\t\ttype=\"email\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"email-feedback\"\n\t\t/>\n\t</form-matching-fields>\n\t<button type=\"submit\">Submit</button>\n\t<p id=\"email-feedback\" class=\"feedback\" role=\"status\"></p>\n</form>\n",
+			"styles": "",
+			"behavior": "export function mount(root) {\n\tconst disposals = [];\n\tfor (const form of root.querySelectorAll('form')) {\n\t\tconst feedback = form.querySelector('[role=\"status\"]');\n\t\tif (!feedback) continue;\n\t\tlet reported =\n\t\t\tBoolean(feedback.textContent) &&\n\t\t\tfeedback.textContent !== form.dataset.success;\n\t\tconst update = () => {\n\t\t\tconst invalid = [...form.elements].find(\n\t\t\t\t(field) => field.willValidate && !field.validity.valid,\n\t\t\t);\n\t\t\t// Native browser messages can echo an email address or other entry.\n\t\t\tfeedback.textContent = invalid\n\t\t\t\t? invalid.validity.customError\n\t\t\t\t\t? invalid.validationMessage\n\t\t\t\t\t: form.dataset.nativeError\n\t\t\t\t: '';\n\t\t};\n\t\tconst refresh = () => {\n\t\t\tif (reported) update();\n\t\t};\n\t\tconst invalid = () => {\n\t\t\treported = true;\n\t\t\tupdate();\n\t\t};\n\t\tconst input = () => {\n\t\t\tif (reported) update();\n\t\t\telse feedback.textContent = '';\n\t\t};\n\t\tconst submit = (event) => {\n\t\t\tevent.preventDefault();\n\t\t\treported = false;\n\t\t\tfeedback.textContent =\n\t\t\t\tglobalThis.customElements?.get('form-matching-fields') &&\n\t\t\t\t!form.hasAttribute('data-matching-unavailable')\n\t\t\t\t\t? form.dataset.success\n\t\t\t\t\t: form.dataset.failed;\n\t\t};\n\t\tform.addEventListener('form-matching-fields:change', refresh);\n\t\tform.addEventListener('invalid', invalid, true);\n\t\tform.addEventListener('input', input);\n\t\tform.addEventListener('submit', submit);\n\t\tdisposals.push(() => {\n\t\t\tform.removeEventListener('form-matching-fields:change', refresh);\n\t\t\tform.removeEventListener('invalid', invalid, true);\n\t\t\tform.removeEventListener('input', input);\n\t\t\tform.removeEventListener('submit', submit);\n\t\t});\n\t\trefresh();\n\t}\n\treturn () => {\n\t\tfor (const dispose of disposals) dispose();\n\t};\n}\n\nexport async function enhanceDemos(load, root = document) {\n\tconst status = root.querySelector('[data-enhancement-status]');\n\ttry {\n\t\tawait load();\n\t\tif (!globalThis.customElements?.get('form-matching-fields')) {\n\t\t\tthrow new Error('Component registration unavailable');\n\t\t}\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.removeAttribute('data-matching-unavailable');\n\t\t\tform.dispatchEvent(new CustomEvent('form-matching-fields:change'));\n\t\t}\n\t\tstatus.textContent = status.dataset.ready;\n\t} catch {\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.setAttribute('data-matching-unavailable', '');\n\t\t}\n\t\tstatus.textContent = status.dataset.failed;\n\t}\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "esm-custom-mismatch-message",
+			"title": "Custom message",
+			"description": "<p>\n\tUse <code>validation-message</code> with <code>{label_1}</code> and\n\t<code>{label_2}</code> to match your application’s vocabulary before\n\ttranslating it.\n</p>\n",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Custom message code 4",
+				"live": "Live example"
+			},
+			"storybook": false,
+			"live": {
+				"html": "esm/custom-mismatch-message/example.html",
+				"behavior": { "file": "feedback.js", "export": "mount" }
+			},
+			"sources": [
+				{
+					"file": "esm/custom-mismatch-message/example.html",
+					"language": "html",
+					"code": "<form-matching-fields\n  validation-message=\"Please make sure {label_2} matches {label_1}.\"\n>\n  <label for=\"email-esm-custom\">Email</label>\n  <input\n    id=\"email-esm-custom\"\n    type=\"email\"\n    required=\"\"\n    aria-describedby=\"custom-feedback\"\n  />\n\n  <label for=\"email-esm-custom-again\">Verify email</label>\n  <input\n    id=\"email-esm-custom-again\"\n    type=\"email\"\n    required=\"\"\n    aria-describedby=\"custom-feedback\"\n  />\n</form-matching-fields>\n<p id=\"custom-feedback\" class=\"feedback\" role=\"status\"></p>",
+					"marked": "<mark>&lt;form-matching-fields\n  validation-message=&quot;Please make sure {label_2} matches {label_1}.&quot;\n&gt;</mark>\n  &lt;label for=&quot;email-esm-custom&quot;&gt;Email&lt;/label&gt;\n  &lt;input\n    id=&quot;email-esm-custom&quot;\n    type=&quot;email&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;custom-feedback&quot;\n  /&gt;\n\n  &lt;label for=&quot;email-esm-custom-again&quot;&gt;Verify email&lt;/label&gt;\n  &lt;input\n    id=&quot;email-esm-custom-again&quot;\n    type=&quot;email&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;custom-feedback&quot;\n  /&gt;\n<mark>&lt;/form-matching-fields&gt;</mark>\n&lt;p id=&quot;custom-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;"
+				}
+			],
+			"html": "<form\n\tdata-native-error=\"Check this field’s required value and format.\"\n\tdata-success=\"The values match. This demo has not sent your entries.\"\n\tdata-failed=\"Matching validation could not load. Native required and email checks still work; matching must be checked on the server. Reload to try again.\"\n>\n\t<form-matching-fields\n\t\tvalidation-message=\"Please make sure {label_2} matches {label_1}.\"\n\t>\n\t\t<label for=\"email-esm-custom\">Email</label>\n\t\t<input\n\t\t\tid=\"email-esm-custom\"\n\t\t\ttype=\"email\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"custom-feedback\"\n\t\t/>\n\n\t\t<label for=\"email-esm-custom-again\">Verify email</label>\n\t\t<input\n\t\t\tid=\"email-esm-custom-again\"\n\t\t\ttype=\"email\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"custom-feedback\"\n\t\t/>\n\t</form-matching-fields>\n\t<button type=\"submit\">Submit</button>\n\t<p id=\"custom-feedback\" class=\"feedback\" role=\"status\"></p>\n</form>\n",
+			"styles": "",
+			"behavior": "export function mount(root) {\n\tconst disposals = [];\n\tfor (const form of root.querySelectorAll('form')) {\n\t\tconst feedback = form.querySelector('[role=\"status\"]');\n\t\tif (!feedback) continue;\n\t\tlet reported =\n\t\t\tBoolean(feedback.textContent) &&\n\t\t\tfeedback.textContent !== form.dataset.success;\n\t\tconst update = () => {\n\t\t\tconst invalid = [...form.elements].find(\n\t\t\t\t(field) => field.willValidate && !field.validity.valid,\n\t\t\t);\n\t\t\t// Native browser messages can echo an email address or other entry.\n\t\t\tfeedback.textContent = invalid\n\t\t\t\t? invalid.validity.customError\n\t\t\t\t\t? invalid.validationMessage\n\t\t\t\t\t: form.dataset.nativeError\n\t\t\t\t: '';\n\t\t};\n\t\tconst refresh = () => {\n\t\t\tif (reported) update();\n\t\t};\n\t\tconst invalid = () => {\n\t\t\treported = true;\n\t\t\tupdate();\n\t\t};\n\t\tconst input = () => {\n\t\t\tif (reported) update();\n\t\t\telse feedback.textContent = '';\n\t\t};\n\t\tconst submit = (event) => {\n\t\t\tevent.preventDefault();\n\t\t\treported = false;\n\t\t\tfeedback.textContent =\n\t\t\t\tglobalThis.customElements?.get('form-matching-fields') &&\n\t\t\t\t!form.hasAttribute('data-matching-unavailable')\n\t\t\t\t\t? form.dataset.success\n\t\t\t\t\t: form.dataset.failed;\n\t\t};\n\t\tform.addEventListener('form-matching-fields:change', refresh);\n\t\tform.addEventListener('invalid', invalid, true);\n\t\tform.addEventListener('input', input);\n\t\tform.addEventListener('submit', submit);\n\t\tdisposals.push(() => {\n\t\t\tform.removeEventListener('form-matching-fields:change', refresh);\n\t\t\tform.removeEventListener('invalid', invalid, true);\n\t\t\tform.removeEventListener('input', input);\n\t\t\tform.removeEventListener('submit', submit);\n\t\t});\n\t\trefresh();\n\t}\n\treturn () => {\n\t\tfor (const dispose of disposals) dispose();\n\t};\n}\n\nexport async function enhanceDemos(load, root = document) {\n\tconst status = root.querySelector('[data-enhancement-status]');\n\ttry {\n\t\tawait load();\n\t\tif (!globalThis.customElements?.get('form-matching-fields')) {\n\t\t\tthrow new Error('Component registration unavailable');\n\t\t}\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.removeAttribute('data-matching-unavailable');\n\t\t\tform.dispatchEvent(new CustomEvent('form-matching-fields:change'));\n\t\t}\n\t\tstatus.textContent = status.dataset.ready;\n\t} catch {\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.setAttribute('data-matching-unavailable', '');\n\t\t}\n\t\tstatus.textContent = status.dataset.failed;\n\t}\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "esm-hindi-mismatch-message",
+			"title": "Localized message (Hindi)",
+			"description": "<p>\n\tTranslate the labels, mismatch message, and demo feedback. Native required\n\tmessages follow the browser’s language.\n</p>\n",
+			"lang": "hi",
+			"dir": "ltr",
+			"labels": {
+				"code": "हिंदी सत्यापन संदेश का कोड",
+				"live": "कार्यशील उदाहरण"
+			},
+			"storybook": false,
+			"live": {
+				"html": "esm/hindi-mismatch-message/example.html",
+				"behavior": { "file": "feedback.js", "export": "mount" }
+			},
+			"sources": [
+				{
+					"file": "esm/hindi-mismatch-message/example.html",
+					"language": "html",
+					"code": "<form-matching-fields\n  validation-message=\"{label_1} और {label_2} का मान समान होना चाहिए।\"\n>\n  <label for=\"password-esm-hi\">पासवर्ड</label>\n  <input\n    id=\"password-esm-hi\"\n    type=\"password\"\n    required=\"\"\n    aria-describedby=\"hindi-feedback\"\n  />\n\n  <label for=\"password-esm-hi-again\">पासवर्ड फिर से</label>\n  <input\n    id=\"password-esm-hi-again\"\n    aria-describedby=\"hindi-feedback\"\n    type=\"password\"\n    required=\"\"\n  />\n</form-matching-fields>\n<p id=\"hindi-feedback\" class=\"feedback\" role=\"status\"></p>",
+					"marked": "<mark>&lt;form-matching-fields\n  validation-message=&quot;{label_1} और {label_2} का मान समान होना चाहिए।&quot;\n&gt;</mark>\n  &lt;label for=&quot;password-esm-hi&quot;&gt;पासवर्ड&lt;/label&gt;\n  &lt;input\n    id=&quot;password-esm-hi&quot;\n    type=&quot;password&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;hindi-feedback&quot;\n  /&gt;\n\n  &lt;label for=&quot;password-esm-hi-again&quot;&gt;पासवर्ड फिर से&lt;/label&gt;\n  &lt;input\n    id=&quot;password-esm-hi-again&quot;\n    aria-describedby=&quot;hindi-feedback&quot;\n    type=&quot;password&quot;\n    required=&quot;&quot;\n  /&gt;\n<mark>&lt;/form-matching-fields&gt;</mark>\n&lt;p id=&quot;hindi-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;"
+				}
+			],
+			"html": "<form\n\tdata-native-error=\"इस फ़ील्ड का आवश्यक मान और प्रारूप जाँचें।\"\n\tdata-failed=\"मिलान की जाँच उपलब्ध नहीं है। ब्राउज़र की सामान्य जाँच काम करती है; सर्वर पर मानों का मिलान जाँचें। फिर से कोशिश करने के लिए पेज रीलोड करें।\"\n\tdata-success=\"मान समान हैं। इस डेमो ने आपकी जानकारी नहीं भेजी है।\"\n>\n\t<form-matching-fields\n\t\tvalidation-message=\"{label_1} और {label_2} का मान समान होना चाहिए।\"\n\t>\n\t\t<label for=\"password-esm-hi\">पासवर्ड</label>\n\t\t<input\n\t\t\tid=\"password-esm-hi\"\n\t\t\ttype=\"password\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"hindi-feedback\"\n\t\t/>\n\n\t\t<label for=\"password-esm-hi-again\">पासवर्ड फिर से</label>\n\t\t<input\n\t\t\tid=\"password-esm-hi-again\"\n\t\t\taria-describedby=\"hindi-feedback\"\n\t\t\ttype=\"password\"\n\t\t\trequired=\"\"\n\t\t/>\n\t</form-matching-fields>\n\t<button type=\"submit\">जमा करें</button>\n\t<p id=\"hindi-feedback\" class=\"feedback\" role=\"status\"></p>\n</form>\n",
+			"styles": "",
+			"behavior": "export function mount(root) {\n\tconst disposals = [];\n\tfor (const form of root.querySelectorAll('form')) {\n\t\tconst feedback = form.querySelector('[role=\"status\"]');\n\t\tif (!feedback) continue;\n\t\tlet reported =\n\t\t\tBoolean(feedback.textContent) &&\n\t\t\tfeedback.textContent !== form.dataset.success;\n\t\tconst update = () => {\n\t\t\tconst invalid = [...form.elements].find(\n\t\t\t\t(field) => field.willValidate && !field.validity.valid,\n\t\t\t);\n\t\t\t// Native browser messages can echo an email address or other entry.\n\t\t\tfeedback.textContent = invalid\n\t\t\t\t? invalid.validity.customError\n\t\t\t\t\t? invalid.validationMessage\n\t\t\t\t\t: form.dataset.nativeError\n\t\t\t\t: '';\n\t\t};\n\t\tconst refresh = () => {\n\t\t\tif (reported) update();\n\t\t};\n\t\tconst invalid = () => {\n\t\t\treported = true;\n\t\t\tupdate();\n\t\t};\n\t\tconst input = () => {\n\t\t\tif (reported) update();\n\t\t\telse feedback.textContent = '';\n\t\t};\n\t\tconst submit = (event) => {\n\t\t\tevent.preventDefault();\n\t\t\treported = false;\n\t\t\tfeedback.textContent =\n\t\t\t\tglobalThis.customElements?.get('form-matching-fields') &&\n\t\t\t\t!form.hasAttribute('data-matching-unavailable')\n\t\t\t\t\t? form.dataset.success\n\t\t\t\t\t: form.dataset.failed;\n\t\t};\n\t\tform.addEventListener('form-matching-fields:change', refresh);\n\t\tform.addEventListener('invalid', invalid, true);\n\t\tform.addEventListener('input', input);\n\t\tform.addEventListener('submit', submit);\n\t\tdisposals.push(() => {\n\t\t\tform.removeEventListener('form-matching-fields:change', refresh);\n\t\t\tform.removeEventListener('invalid', invalid, true);\n\t\t\tform.removeEventListener('input', input);\n\t\t\tform.removeEventListener('submit', submit);\n\t\t});\n\t\trefresh();\n\t}\n\treturn () => {\n\t\tfor (const dispose of disposals) dispose();\n\t};\n}\n\nexport async function enhanceDemos(load, root = document) {\n\tconst status = root.querySelector('[data-enhancement-status]');\n\ttry {\n\t\tawait load();\n\t\tif (!globalThis.customElements?.get('form-matching-fields')) {\n\t\t\tthrow new Error('Component registration unavailable');\n\t\t}\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.removeAttribute('data-matching-unavailable');\n\t\t\tform.dispatchEvent(new CustomEvent('form-matching-fields:change'));\n\t\t}\n\t\tstatus.textContent = status.dataset.ready;\n\t} catch {\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.setAttribute('data-matching-unavailable', '');\n\t\t}\n\t\tstatus.textContent = status.dataset.failed;\n\t}\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "unpkg-password-confirmation",
+			"title": "Password confirmation",
+			"description": "",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Password confirmation code 2",
+				"live": "Live example"
+			},
+			"storybook": false,
+			"live": {
+				"html": "unpkg/password-confirmation/example.html",
+				"behavior": { "file": "feedback.js", "export": "mount" }
+			},
+			"sources": [
+				{
+					"file": "unpkg/registration.html",
+					"language": "html",
+					"code": "<script type=\"module\">\n      const { defineComponentName } =\n        await import('https://unpkg.com/@aarongustafson/form-matching-fields@latest/define.js?module');\n      defineComponentName();\n</script>",
+					"marked": "<mark>&lt;script type=&quot;module&quot;&gt;\n      const { defineComponentName } =\n        await import('https://unpkg.com/@aarongustafson/form-matching-fields@latest/define.js?module');\n      defineComponentName();\n&lt;/script&gt;</mark>"
+				},
+				{
+					"file": "unpkg/password-confirmation/example.html",
+					"language": "html",
+					"code": "<form-matching-fields>\n  <label for=\"password-unpkg\">Password</label>\n  <input\n    id=\"password-unpkg\"\n    type=\"password\"\n    required=\"\"\n    aria-describedby=\"password-feedback\"\n  />\n  <label for=\"password-unpkg-again\">Password again</label>\n  <input\n    id=\"password-unpkg-again\"\n    type=\"password\"\n    required=\"\"\n    aria-describedby=\"password-feedback\"\n  />\n</form-matching-fields>\n<p id=\"password-feedback\" class=\"feedback\" role=\"status\"></p>",
+					"marked": "<mark>&lt;form-matching-fields&gt;</mark>\n  &lt;label for=&quot;password-unpkg&quot;&gt;Password&lt;/label&gt;\n  &lt;input\n    id=&quot;password-unpkg&quot;\n    type=&quot;password&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;password-feedback&quot;\n  /&gt;\n  &lt;label for=&quot;password-unpkg-again&quot;&gt;Password again&lt;/label&gt;\n  &lt;input\n    id=&quot;password-unpkg-again&quot;\n    type=&quot;password&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;password-feedback&quot;\n  /&gt;\n<mark>&lt;/form-matching-fields&gt;</mark>\n&lt;p id=&quot;password-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;"
+				}
+			],
+			"html": "<form\n\tdata-native-error=\"Check this field’s required value and format.\"\n\tdata-success=\"The values match. This demo has not sent your entries.\"\n\tdata-failed=\"Matching validation could not load. Native required and email checks still work; matching must be checked on the server. Reload to try again.\"\n>\n\t<form-matching-fields>\n\t\t<label for=\"password-unpkg\">Password</label>\n\t\t<input\n\t\t\tid=\"password-unpkg\"\n\t\t\ttype=\"password\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"password-feedback\"\n\t\t/>\n\t\t<label for=\"password-unpkg-again\">Password again</label>\n\t\t<input\n\t\t\tid=\"password-unpkg-again\"\n\t\t\ttype=\"password\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"password-feedback\"\n\t\t/>\n\t</form-matching-fields>\n\t<button type=\"submit\">Submit</button>\n\t<p id=\"password-feedback\" class=\"feedback\" role=\"status\"></p>\n</form>\n",
+			"styles": "",
+			"behavior": "export function mount(root) {\n\tconst disposals = [];\n\tfor (const form of root.querySelectorAll('form')) {\n\t\tconst feedback = form.querySelector('[role=\"status\"]');\n\t\tif (!feedback) continue;\n\t\tlet reported =\n\t\t\tBoolean(feedback.textContent) &&\n\t\t\tfeedback.textContent !== form.dataset.success;\n\t\tconst update = () => {\n\t\t\tconst invalid = [...form.elements].find(\n\t\t\t\t(field) => field.willValidate && !field.validity.valid,\n\t\t\t);\n\t\t\t// Native browser messages can echo an email address or other entry.\n\t\t\tfeedback.textContent = invalid\n\t\t\t\t? invalid.validity.customError\n\t\t\t\t\t? invalid.validationMessage\n\t\t\t\t\t: form.dataset.nativeError\n\t\t\t\t: '';\n\t\t};\n\t\tconst refresh = () => {\n\t\t\tif (reported) update();\n\t\t};\n\t\tconst invalid = () => {\n\t\t\treported = true;\n\t\t\tupdate();\n\t\t};\n\t\tconst input = () => {\n\t\t\tif (reported) update();\n\t\t\telse feedback.textContent = '';\n\t\t};\n\t\tconst submit = (event) => {\n\t\t\tevent.preventDefault();\n\t\t\treported = false;\n\t\t\tfeedback.textContent =\n\t\t\t\tglobalThis.customElements?.get('form-matching-fields') &&\n\t\t\t\t!form.hasAttribute('data-matching-unavailable')\n\t\t\t\t\t? form.dataset.success\n\t\t\t\t\t: form.dataset.failed;\n\t\t};\n\t\tform.addEventListener('form-matching-fields:change', refresh);\n\t\tform.addEventListener('invalid', invalid, true);\n\t\tform.addEventListener('input', input);\n\t\tform.addEventListener('submit', submit);\n\t\tdisposals.push(() => {\n\t\t\tform.removeEventListener('form-matching-fields:change', refresh);\n\t\t\tform.removeEventListener('invalid', invalid, true);\n\t\t\tform.removeEventListener('input', input);\n\t\t\tform.removeEventListener('submit', submit);\n\t\t});\n\t\trefresh();\n\t}\n\treturn () => {\n\t\tfor (const dispose of disposals) dispose();\n\t};\n}\n\nexport async function enhanceDemos(load, root = document) {\n\tconst status = root.querySelector('[data-enhancement-status]');\n\ttry {\n\t\tawait load();\n\t\tif (!globalThis.customElements?.get('form-matching-fields')) {\n\t\t\tthrow new Error('Component registration unavailable');\n\t\t}\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.removeAttribute('data-matching-unavailable');\n\t\t\tform.dispatchEvent(new CustomEvent('form-matching-fields:change'));\n\t\t}\n\t\tstatus.textContent = status.dataset.ready;\n\t} catch {\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.setAttribute('data-matching-unavailable', '');\n\t\t}\n\t\tstatus.textContent = status.dataset.failed;\n\t}\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "unpkg-email-verification",
+			"title": "Email verification",
+			"description": "",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Email verification code 3",
+				"live": "Live example"
+			},
+			"storybook": false,
+			"live": {
+				"html": "unpkg/email-verification/example.html",
+				"behavior": { "file": "feedback.js", "export": "mount" }
+			},
+			"sources": [
+				{
+					"file": "unpkg/email-verification/example.html",
+					"language": "html",
+					"code": "<form-matching-fields>\n  <label for=\"email-unpkg\">Email</label>\n  <input\n    id=\"email-unpkg\"\n    type=\"email\"\n    required=\"\"\n    aria-describedby=\"email-feedback\"\n  />\n  <label for=\"email-unpkg-again\">Verify email</label>\n  <input\n    id=\"email-unpkg-again\"\n    type=\"email\"\n    required=\"\"\n    aria-describedby=\"email-feedback\"\n  />\n</form-matching-fields>\n<p id=\"email-feedback\" class=\"feedback\" role=\"status\"></p>",
+					"marked": "<mark>&lt;form-matching-fields&gt;</mark>\n  &lt;label for=&quot;email-unpkg&quot;&gt;Email&lt;/label&gt;\n  &lt;input\n    id=&quot;email-unpkg&quot;\n    type=&quot;email&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;email-feedback&quot;\n  /&gt;\n  &lt;label for=&quot;email-unpkg-again&quot;&gt;Verify email&lt;/label&gt;\n  &lt;input\n    id=&quot;email-unpkg-again&quot;\n    type=&quot;email&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;email-feedback&quot;\n  /&gt;\n<mark>&lt;/form-matching-fields&gt;</mark>\n&lt;p id=&quot;email-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;"
+				}
+			],
+			"html": "<form\n\tdata-native-error=\"Check this field’s required value and format.\"\n\tdata-success=\"The values match. This demo has not sent your entries.\"\n\tdata-failed=\"Matching validation could not load. Native required and email checks still work; matching must be checked on the server. Reload to try again.\"\n>\n\t<form-matching-fields>\n\t\t<label for=\"email-unpkg\">Email</label>\n\t\t<input\n\t\t\tid=\"email-unpkg\"\n\t\t\ttype=\"email\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"email-feedback\"\n\t\t/>\n\t\t<label for=\"email-unpkg-again\">Verify email</label>\n\t\t<input\n\t\t\tid=\"email-unpkg-again\"\n\t\t\ttype=\"email\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"email-feedback\"\n\t\t/>\n\t</form-matching-fields>\n\t<button type=\"submit\">Submit</button>\n\t<p id=\"email-feedback\" class=\"feedback\" role=\"status\"></p>\n</form>\n",
+			"styles": "",
+			"behavior": "export function mount(root) {\n\tconst disposals = [];\n\tfor (const form of root.querySelectorAll('form')) {\n\t\tconst feedback = form.querySelector('[role=\"status\"]');\n\t\tif (!feedback) continue;\n\t\tlet reported =\n\t\t\tBoolean(feedback.textContent) &&\n\t\t\tfeedback.textContent !== form.dataset.success;\n\t\tconst update = () => {\n\t\t\tconst invalid = [...form.elements].find(\n\t\t\t\t(field) => field.willValidate && !field.validity.valid,\n\t\t\t);\n\t\t\t// Native browser messages can echo an email address or other entry.\n\t\t\tfeedback.textContent = invalid\n\t\t\t\t? invalid.validity.customError\n\t\t\t\t\t? invalid.validationMessage\n\t\t\t\t\t: form.dataset.nativeError\n\t\t\t\t: '';\n\t\t};\n\t\tconst refresh = () => {\n\t\t\tif (reported) update();\n\t\t};\n\t\tconst invalid = () => {\n\t\t\treported = true;\n\t\t\tupdate();\n\t\t};\n\t\tconst input = () => {\n\t\t\tif (reported) update();\n\t\t\telse feedback.textContent = '';\n\t\t};\n\t\tconst submit = (event) => {\n\t\t\tevent.preventDefault();\n\t\t\treported = false;\n\t\t\tfeedback.textContent =\n\t\t\t\tglobalThis.customElements?.get('form-matching-fields') &&\n\t\t\t\t!form.hasAttribute('data-matching-unavailable')\n\t\t\t\t\t? form.dataset.success\n\t\t\t\t\t: form.dataset.failed;\n\t\t};\n\t\tform.addEventListener('form-matching-fields:change', refresh);\n\t\tform.addEventListener('invalid', invalid, true);\n\t\tform.addEventListener('input', input);\n\t\tform.addEventListener('submit', submit);\n\t\tdisposals.push(() => {\n\t\t\tform.removeEventListener('form-matching-fields:change', refresh);\n\t\t\tform.removeEventListener('invalid', invalid, true);\n\t\t\tform.removeEventListener('input', input);\n\t\t\tform.removeEventListener('submit', submit);\n\t\t});\n\t\trefresh();\n\t}\n\treturn () => {\n\t\tfor (const dispose of disposals) dispose();\n\t};\n}\n\nexport async function enhanceDemos(load, root = document) {\n\tconst status = root.querySelector('[data-enhancement-status]');\n\ttry {\n\t\tawait load();\n\t\tif (!globalThis.customElements?.get('form-matching-fields')) {\n\t\t\tthrow new Error('Component registration unavailable');\n\t\t}\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.removeAttribute('data-matching-unavailable');\n\t\t\tform.dispatchEvent(new CustomEvent('form-matching-fields:change'));\n\t\t}\n\t\tstatus.textContent = status.dataset.ready;\n\t} catch {\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.setAttribute('data-matching-unavailable', '');\n\t\t}\n\t\tstatus.textContent = status.dataset.failed;\n\t}\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "unpkg-custom-mismatch-message",
+			"title": "Custom message",
+			"description": "<p>\n\tUse <code>validation-message</code> with <code>{label_1}</code> and\n\t<code>{label_2}</code> to match your application’s vocabulary before\n\ttranslating it.\n</p>\n",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Custom message code 4",
+				"live": "Live example"
+			},
+			"storybook": false,
+			"live": {
+				"html": "unpkg/custom-mismatch-message/example.html",
+				"behavior": { "file": "feedback.js", "export": "mount" }
+			},
+			"sources": [
+				{
+					"file": "unpkg/custom-mismatch-message/example.html",
+					"language": "html",
+					"code": "<form-matching-fields\n  validation-message=\"Please make sure {label_2} matches {label_1}.\"\n>\n  <label for=\"email-unpkg-custom\">Email</label>\n  <input\n    id=\"email-unpkg-custom\"\n    type=\"email\"\n    required=\"\"\n    aria-describedby=\"custom-feedback\"\n  />\n  <label for=\"email-unpkg-custom-again\">Verify email</label>\n  <input\n    id=\"email-unpkg-custom-again\"\n    type=\"email\"\n    required=\"\"\n    aria-describedby=\"custom-feedback\"\n  />\n</form-matching-fields>\n<p id=\"custom-feedback\" class=\"feedback\" role=\"status\"></p>",
+					"marked": "<mark>&lt;form-matching-fields\n  validation-message=&quot;Please make sure {label_2} matches {label_1}.&quot;\n&gt;</mark>\n  &lt;label for=&quot;email-unpkg-custom&quot;&gt;Email&lt;/label&gt;\n  &lt;input\n    id=&quot;email-unpkg-custom&quot;\n    type=&quot;email&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;custom-feedback&quot;\n  /&gt;\n  &lt;label for=&quot;email-unpkg-custom-again&quot;&gt;Verify email&lt;/label&gt;\n  &lt;input\n    id=&quot;email-unpkg-custom-again&quot;\n    type=&quot;email&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;custom-feedback&quot;\n  /&gt;\n<mark>&lt;/form-matching-fields&gt;</mark>\n&lt;p id=&quot;custom-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;"
+				}
+			],
+			"html": "<form\n\tdata-native-error=\"Check this field’s required value and format.\"\n\tdata-success=\"The values match. This demo has not sent your entries.\"\n\tdata-failed=\"Matching validation could not load. Native required and email checks still work; matching must be checked on the server. Reload to try again.\"\n>\n\t<form-matching-fields\n\t\tvalidation-message=\"Please make sure {label_2} matches {label_1}.\"\n\t>\n\t\t<label for=\"email-unpkg-custom\">Email</label>\n\t\t<input\n\t\t\tid=\"email-unpkg-custom\"\n\t\t\ttype=\"email\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"custom-feedback\"\n\t\t/>\n\t\t<label for=\"email-unpkg-custom-again\">Verify email</label>\n\t\t<input\n\t\t\tid=\"email-unpkg-custom-again\"\n\t\t\ttype=\"email\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"custom-feedback\"\n\t\t/>\n\t</form-matching-fields>\n\t<button type=\"submit\">Submit</button>\n\t<p id=\"custom-feedback\" class=\"feedback\" role=\"status\"></p>\n</form>\n",
+			"styles": "",
+			"behavior": "export function mount(root) {\n\tconst disposals = [];\n\tfor (const form of root.querySelectorAll('form')) {\n\t\tconst feedback = form.querySelector('[role=\"status\"]');\n\t\tif (!feedback) continue;\n\t\tlet reported =\n\t\t\tBoolean(feedback.textContent) &&\n\t\t\tfeedback.textContent !== form.dataset.success;\n\t\tconst update = () => {\n\t\t\tconst invalid = [...form.elements].find(\n\t\t\t\t(field) => field.willValidate && !field.validity.valid,\n\t\t\t);\n\t\t\t// Native browser messages can echo an email address or other entry.\n\t\t\tfeedback.textContent = invalid\n\t\t\t\t? invalid.validity.customError\n\t\t\t\t\t? invalid.validationMessage\n\t\t\t\t\t: form.dataset.nativeError\n\t\t\t\t: '';\n\t\t};\n\t\tconst refresh = () => {\n\t\t\tif (reported) update();\n\t\t};\n\t\tconst invalid = () => {\n\t\t\treported = true;\n\t\t\tupdate();\n\t\t};\n\t\tconst input = () => {\n\t\t\tif (reported) update();\n\t\t\telse feedback.textContent = '';\n\t\t};\n\t\tconst submit = (event) => {\n\t\t\tevent.preventDefault();\n\t\t\treported = false;\n\t\t\tfeedback.textContent =\n\t\t\t\tglobalThis.customElements?.get('form-matching-fields') &&\n\t\t\t\t!form.hasAttribute('data-matching-unavailable')\n\t\t\t\t\t? form.dataset.success\n\t\t\t\t\t: form.dataset.failed;\n\t\t};\n\t\tform.addEventListener('form-matching-fields:change', refresh);\n\t\tform.addEventListener('invalid', invalid, true);\n\t\tform.addEventListener('input', input);\n\t\tform.addEventListener('submit', submit);\n\t\tdisposals.push(() => {\n\t\t\tform.removeEventListener('form-matching-fields:change', refresh);\n\t\t\tform.removeEventListener('invalid', invalid, true);\n\t\t\tform.removeEventListener('input', input);\n\t\t\tform.removeEventListener('submit', submit);\n\t\t});\n\t\trefresh();\n\t}\n\treturn () => {\n\t\tfor (const dispose of disposals) dispose();\n\t};\n}\n\nexport async function enhanceDemos(load, root = document) {\n\tconst status = root.querySelector('[data-enhancement-status]');\n\ttry {\n\t\tawait load();\n\t\tif (!globalThis.customElements?.get('form-matching-fields')) {\n\t\t\tthrow new Error('Component registration unavailable');\n\t\t}\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.removeAttribute('data-matching-unavailable');\n\t\t\tform.dispatchEvent(new CustomEvent('form-matching-fields:change'));\n\t\t}\n\t\tstatus.textContent = status.dataset.ready;\n\t} catch {\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.setAttribute('data-matching-unavailable', '');\n\t\t}\n\t\tstatus.textContent = status.dataset.failed;\n\t}\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "unpkg-hindi-mismatch-message",
+			"title": "Localized message (Hindi)",
+			"description": "<p>\n\tTranslate the labels, mismatch message, and demo feedback. Native required\n\tmessages follow the browser’s language.\n</p>\n",
+			"lang": "hi",
+			"dir": "ltr",
+			"labels": {
+				"code": "हिंदी सत्यापन संदेश का कोड",
+				"live": "कार्यशील उदाहरण"
+			},
+			"storybook": false,
+			"live": {
+				"html": "unpkg/hindi-mismatch-message/example.html",
+				"behavior": { "file": "feedback.js", "export": "mount" }
+			},
+			"sources": [
+				{
+					"file": "unpkg/hindi-mismatch-message/example.html",
+					"language": "html",
+					"code": "<form-matching-fields\n  validation-message=\"{label_1} और {label_2} का मान समान होना चाहिए।\"\n>\n  <label for=\"password-unpkg-hi\">पासवर्ड</label>\n  <input\n    id=\"password-unpkg-hi\"\n    type=\"password\"\n    required=\"\"\n    aria-describedby=\"hindi-feedback\"\n  />\n  <label for=\"password-unpkg-hi-again\">पासवर्ड फिर से</label>\n  <input\n    id=\"password-unpkg-hi-again\"\n    type=\"password\"\n    required=\"\"\n    aria-describedby=\"hindi-feedback\"\n  />\n</form-matching-fields>\n<p id=\"hindi-feedback\" class=\"feedback\" role=\"status\"></p>",
+					"marked": "<mark>&lt;form-matching-fields\n  validation-message=&quot;{label_1} और {label_2} का मान समान होना चाहिए।&quot;\n&gt;</mark>\n  &lt;label for=&quot;password-unpkg-hi&quot;&gt;पासवर्ड&lt;/label&gt;\n  &lt;input\n    id=&quot;password-unpkg-hi&quot;\n    type=&quot;password&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;hindi-feedback&quot;\n  /&gt;\n  &lt;label for=&quot;password-unpkg-hi-again&quot;&gt;पासवर्ड फिर से&lt;/label&gt;\n  &lt;input\n    id=&quot;password-unpkg-hi-again&quot;\n    type=&quot;password&quot;\n    required=&quot;&quot;\n    aria-describedby=&quot;hindi-feedback&quot;\n  /&gt;\n<mark>&lt;/form-matching-fields&gt;</mark>\n&lt;p id=&quot;hindi-feedback&quot; class=&quot;feedback&quot; role=&quot;status&quot;&gt;&lt;/p&gt;"
+				}
+			],
+			"html": "<form\n\tdata-native-error=\"इस फ़ील्ड का आवश्यक मान और प्रारूप जाँचें।\"\n\tdata-failed=\"मिलान की जाँच उपलब्ध नहीं है। ब्राउज़र की सामान्य जाँच काम करती है; सर्वर पर मानों का मिलान जाँचें। फिर से कोशिश करने के लिए पेज रीलोड करें।\"\n\tdata-success=\"मान समान हैं। इस डेमो ने आपकी जानकारी नहीं भेजी है।\"\n>\n\t<form-matching-fields\n\t\tvalidation-message=\"{label_1} और {label_2} का मान समान होना चाहिए।\"\n\t>\n\t\t<label for=\"password-unpkg-hi\">पासवर्ड</label>\n\t\t<input\n\t\t\tid=\"password-unpkg-hi\"\n\t\t\ttype=\"password\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"hindi-feedback\"\n\t\t/>\n\t\t<label for=\"password-unpkg-hi-again\">पासवर्ड फिर से</label>\n\t\t<input\n\t\t\tid=\"password-unpkg-hi-again\"\n\t\t\ttype=\"password\"\n\t\t\trequired=\"\"\n\t\t\taria-describedby=\"hindi-feedback\"\n\t\t/>\n\t</form-matching-fields>\n\t<button type=\"submit\">जमा करें</button>\n\t<p id=\"hindi-feedback\" class=\"feedback\" role=\"status\"></p>\n</form>\n",
+			"styles": "",
+			"behavior": "export function mount(root) {\n\tconst disposals = [];\n\tfor (const form of root.querySelectorAll('form')) {\n\t\tconst feedback = form.querySelector('[role=\"status\"]');\n\t\tif (!feedback) continue;\n\t\tlet reported =\n\t\t\tBoolean(feedback.textContent) &&\n\t\t\tfeedback.textContent !== form.dataset.success;\n\t\tconst update = () => {\n\t\t\tconst invalid = [...form.elements].find(\n\t\t\t\t(field) => field.willValidate && !field.validity.valid,\n\t\t\t);\n\t\t\t// Native browser messages can echo an email address or other entry.\n\t\t\tfeedback.textContent = invalid\n\t\t\t\t? invalid.validity.customError\n\t\t\t\t\t? invalid.validationMessage\n\t\t\t\t\t: form.dataset.nativeError\n\t\t\t\t: '';\n\t\t};\n\t\tconst refresh = () => {\n\t\t\tif (reported) update();\n\t\t};\n\t\tconst invalid = () => {\n\t\t\treported = true;\n\t\t\tupdate();\n\t\t};\n\t\tconst input = () => {\n\t\t\tif (reported) update();\n\t\t\telse feedback.textContent = '';\n\t\t};\n\t\tconst submit = (event) => {\n\t\t\tevent.preventDefault();\n\t\t\treported = false;\n\t\t\tfeedback.textContent =\n\t\t\t\tglobalThis.customElements?.get('form-matching-fields') &&\n\t\t\t\t!form.hasAttribute('data-matching-unavailable')\n\t\t\t\t\t? form.dataset.success\n\t\t\t\t\t: form.dataset.failed;\n\t\t};\n\t\tform.addEventListener('form-matching-fields:change', refresh);\n\t\tform.addEventListener('invalid', invalid, true);\n\t\tform.addEventListener('input', input);\n\t\tform.addEventListener('submit', submit);\n\t\tdisposals.push(() => {\n\t\t\tform.removeEventListener('form-matching-fields:change', refresh);\n\t\t\tform.removeEventListener('invalid', invalid, true);\n\t\t\tform.removeEventListener('input', input);\n\t\t\tform.removeEventListener('submit', submit);\n\t\t});\n\t\trefresh();\n\t}\n\treturn () => {\n\t\tfor (const dispose of disposals) dispose();\n\t};\n}\n\nexport async function enhanceDemos(load, root = document) {\n\tconst status = root.querySelector('[data-enhancement-status]');\n\ttry {\n\t\tawait load();\n\t\tif (!globalThis.customElements?.get('form-matching-fields')) {\n\t\t\tthrow new Error('Component registration unavailable');\n\t\t}\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.removeAttribute('data-matching-unavailable');\n\t\t\tform.dispatchEvent(new CustomEvent('form-matching-fields:change'));\n\t\t}\n\t\tstatus.textContent = status.dataset.ready;\n\t} catch {\n\t\tfor (const form of root.querySelectorAll('form')) {\n\t\t\tform.setAttribute('data-matching-unavailable', '');\n\t\t}\n\t\tstatus.textContent = status.dataset.failed;\n\t}\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		}
+	]
+}

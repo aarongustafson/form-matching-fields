@@ -1,0 +1,26 @@
+{
+	"id": "hindi-mismatch-message",
+	"title": "Hindi validation message",
+	"description": "index/hindi-mismatch-message/description.html",
+	"lang": "hi",
+	"dir": "ltr",
+	"labels": {
+		"code": "हिंदी सत्यापन संदेश का कोड",
+		"live": "कार्यशील उदाहरण"
+	},
+	"storybook": true,
+	"live": {
+		"html": "index/hindi-mismatch-message/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount"
+		}
+	},
+	"sources": [
+		{
+			"file": "index/hindi-mismatch-message/example.html",
+			"language": "html",
+			"include": ["L6-L24", "L26-L26"]
+		}
+	]
+}
