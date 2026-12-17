@@ -1,0 +1,12 @@
+<script type="module">
+	document.addEventListener('submit', (event) => {
+		event.preventDefault();
+	});
+	try {
+		const { enhanceDemos } = await import('../examples/feedback.js');
+		await enhanceDemos(() => import('../define.js'));
+	} catch {
+		const status = document.querySelector('[data-enhancement-status]');
+		status.textContent = status.dataset.failed;
+	}
+</script>

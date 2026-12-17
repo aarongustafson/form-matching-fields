@@ -1,0 +1,26 @@
+{
+	"id": "email-verification",
+	"title": "Email + Verify email",
+	"description": "index/email-verification/description.html",
+	"lang": "en",
+	"dir": "ltr",
+	"labels": {
+		"code": "Email + Verify email code 2",
+		"live": "Live example"
+	},
+	"storybook": true,
+	"live": {
+		"html": "index/email-verification/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount"
+		}
+	},
+	"sources": [
+		{
+			"file": "index/email-verification/example.html",
+			"language": "html",
+			"include": ["L6-L22", "L24-L24"]
+		}
+	]
+}

@@ -1,0 +1,26 @@
+{
+	"id": "custom-mismatch-message",
+	"title": "Custom mismatch copy",
+	"description": "index/custom-mismatch-message/description.html",
+	"lang": "en",
+	"dir": "ltr",
+	"labels": {
+		"code": "Custom mismatch copy code 3",
+		"live": "Live example"
+	},
+	"storybook": true,
+	"live": {
+		"html": "index/custom-mismatch-message/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount"
+		}
+	},
+	"sources": [
+		{
+			"file": "index/custom-mismatch-message/example.html",
+			"language": "html",
+			"include": ["L6-L26", "L28-L28"]
+		}
+	]
+}

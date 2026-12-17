@@ -636,7 +636,9 @@ test.describe('helper import failure', () => {
 		test(`${name}: failed helper import prevents navigation and preserves entries`, async ({
 			page,
 		}) => {
-			await page.route('**/demo/demo.js', (route) => route.abort());
+			await page.route('**/examples/feedback.js', (route) =>
+				route.abort(),
+			);
 			await page.goto(`/demo/${name}`);
 			let navigations = 0;
 			page.on('framenavigated', (frame) => {

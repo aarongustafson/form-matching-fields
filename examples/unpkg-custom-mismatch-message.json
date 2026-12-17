@@ -1,0 +1,26 @@
+{
+	"id": "unpkg-custom-mismatch-message",
+	"title": "Custom message",
+	"description": "unpkg/custom-mismatch-message/description.html",
+	"lang": "en",
+	"dir": "ltr",
+	"labels": {
+		"code": "Custom message code 4",
+		"live": "Live example"
+	},
+	"storybook": false,
+	"live": {
+		"html": "unpkg/custom-mismatch-message/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount"
+		}
+	},
+	"sources": [
+		{
+			"file": "unpkg/custom-mismatch-message/example.html",
+			"language": "html",
+			"include": ["L6-L23", "L25-L25"]
+		}
+	]
+}

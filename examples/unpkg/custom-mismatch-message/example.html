@@ -1,0 +1,26 @@
+<form
+	data-native-error="Check this field’s required value and format."
+	data-success="The values match. This demo has not sent your entries."
+	data-failed="Matching validation could not load. Native required and email checks still work; matching must be checked on the server. Reload to try again."
+>
+	<form-matching-fields
+		validation-message="Please make sure {label_2} matches {label_1}."
+	>
+		<label for="email-unpkg-custom">Email</label>
+		<input
+			id="email-unpkg-custom"
+			type="email"
+			required=""
+			aria-describedby="custom-feedback"
+		/>
+		<label for="email-unpkg-custom-again">Verify email</label>
+		<input
+			id="email-unpkg-custom-again"
+			type="email"
+			required=""
+			aria-describedby="custom-feedback"
+		/>
+	</form-matching-fields>
+	<button type="submit">Submit</button>
+	<p id="custom-feedback" class="feedback" role="status"></p>
+</form>

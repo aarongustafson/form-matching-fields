@@ -1,0 +1,26 @@
+{
+	"id": "esm-custom-mismatch-message",
+	"title": "Custom message",
+	"description": "esm/custom-mismatch-message/description.html",
+	"lang": "en",
+	"dir": "ltr",
+	"labels": {
+		"code": "Custom message code 4",
+		"live": "Live example"
+	},
+	"storybook": false,
+	"live": {
+		"html": "esm/custom-mismatch-message/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount"
+		}
+	},
+	"sources": [
+		{
+			"file": "esm/custom-mismatch-message/example.html",
+			"language": "html",
+			"include": ["L6-L24", "L26-L26"]
+		}
+	]
+}

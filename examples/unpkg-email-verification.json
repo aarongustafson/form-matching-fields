@@ -1,0 +1,26 @@
+{
+	"id": "unpkg-email-verification",
+	"title": "Email verification",
+	"description": "unpkg/email-verification/description.html",
+	"lang": "en",
+	"dir": "ltr",
+	"labels": {
+		"code": "Email verification code 3",
+		"live": "Live example"
+	},
+	"storybook": false,
+	"live": {
+		"html": "unpkg/email-verification/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount"
+		}
+	},
+	"sources": [
+		{
+			"file": "unpkg/email-verification/example.html",
+			"language": "html",
+			"include": ["L6-L21", "L23-L23"]
+		}
+	]
+}
