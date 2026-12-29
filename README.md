@@ -294,6 +294,9 @@ for every browser version or assistive technology.
 
 ## Development
 
+Follow [the development setup](CONTRIBUTING.md#development-setup) for the
+required Node.js/npm versions and a clean dependency install.
+
 Edit [the authored examples](./examples/README.md), then run
 `npm run examples:build` and commit the generated demos and catalog.
 `npm run examples:check` checks for stale output. The catalog at
@@ -319,9 +322,6 @@ Failed tests retain traces in `test-results/`, uploaded as
 network data, so review their contents before sharing.
 
 ```bash
-# Install dependencies
-npm install
-
 # Run tests
 npm test
 
