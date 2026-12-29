@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { posix, resolve } from 'node:path';
 import { forEachChild, parse as parseShell } from 'unbash';
 import { expect, it } from 'vitest';
 import { parse as parseYaml, stringify } from 'yaml';
@@ -167,7 +167,7 @@ const assertCiInstallPolicy = (
 		if (approved === true) expect(name).not.toContain('*');
 	const parsed = parseYaml(workflow);
 	if (publishing) {
-		expect(parsed.on?.push?.tags).toEqual(['v*']);
+		expect(parsed.on?.push).toEqual({ tags: ['v*'] });
 		expect(
 			parsed.on?.workflow_dispatch?.inputs?.publish_mode?.default,
 		).toBe('dry-run');
@@ -188,6 +188,8 @@ const assertCiInstallPolicy = (
 		let hasInstall = false;
 		let tagChecked = false;
 		let versionChecked = false;
+		let hasDryRunPublish = false;
+		let jobHasProductionPublish = false;
 		let requiresInstall = job.steps.some((step) =>
 			step.uses?.startsWith('actions/setup-node@'),
 		);
@@ -198,6 +200,8 @@ const assertCiInstallPolicy = (
 			expect(job['runs-on']).toBe('${{ matrix.os }}');
 		}
 		for (const step of job.steps) {
+			if (step.uses?.startsWith('actions/checkout@'))
+				expect([undefined, '.', './']).toContain(step.with?.path);
 			if (step.uses?.startsWith('actions/setup-node@')) {
 				pinned = false;
 				installed = false;
@@ -240,7 +244,8 @@ const assertCiInstallPolicy = (
 			);
 			expect(rootDirectory).not.toContain('${{');
 			expect(rootDirectory.split('/')).not.toContain('..');
-			expect(resolve(rootDirectory)).toBe(resolve());
+			expect(rootDirectory).not.toBe('');
+			expect(['.', './']).toContain(posix.normalize(rootDirectory));
 			for (const command of shellCommands(step.run)) {
 				if (name === 'npm-12') expect(nodeReady).toBe(true);
 				if (command[0] === 'tag-check') {
@@ -281,6 +286,7 @@ const assertCiInstallPolicy = (
 							'public',
 						]);
 						expect(step.if).toBe(dryRunPublishCondition);
+						hasDryRunPublish = true;
 					} else {
 						expect(tagChecked).toBe(true);
 						expect(command).toEqual([
@@ -297,6 +303,7 @@ const assertCiInstallPolicy = (
 						if (step.if !== publishCondition)
 							expect(versionChecked).toBe(true);
 						hasProductionPublish = true;
+						jobHasProductionPublish = true;
 					}
 					requiresInstall = true;
 					continue;
@@ -337,6 +344,7 @@ const assertCiInstallPolicy = (
 		}
 		if (requiresInstall || name === 'npm-12') expect(hasInstall).toBe(true);
 		if (name === 'npm-12') expect(nodeReady).toBe(true);
+		if (jobHasProductionPublish) expect(hasDryRunPublish).toBe(true);
 	}
 	if (publishing) expect(hasProductionPublish).toBe(true);
 };
@@ -367,6 +375,41 @@ const publishingFixture = () => {
 			assertCiInstallPolicy(stringify(workflow), undefined, true),
 	};
 };
+
+it('rejects publishing push triggers that also select branches', () => {
+	const { workflow, assertPolicy } = publishingFixture();
+	workflow.on.push.branches = ['main'];
+	expect(assertPolicy).toThrow();
+});
+
+it('requires checkout into the workspace root', () => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/ci.yml', 'utf8'),
+	);
+	const checkout = workflow.jobs['npm-12'].steps.find((step) =>
+		step.uses?.startsWith('actions/checkout@'),
+	);
+	checkout.with = { ...checkout.with, path: 'source' };
+	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+});
+
+it('rejects platform-specific absolute working directories', () => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/ci.yml', 'utf8'),
+	);
+	workflow.jobs['npm-12'].steps.find((step) =>
+		step.run?.startsWith('npm ci '),
+	)['working-directory'] = resolve();
+	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+});
+
+it('requires a dry-run step in the production publishing job', () => {
+	const { job, assertPolicy } = publishingFixture();
+	job.steps = job.steps.filter(
+		(step) => step.run !== 'npm publish --dry-run --access public',
+	);
+	expect(assertPolicy).toThrow();
+});
 
 it('runs CI when pull requests become ready or return to draft', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
