@@ -8,6 +8,11 @@ const pullRequestEvent = (event) =>
 	new RegExp(`(?:\\[|,)\\s*${event}\\s*(?=,|\\])`);
 const draftJobGate =
 	/^ {8}if: github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft$/m;
+const assertMainCiJob = (workflow) => {
+	const job = parseYaml(workflow).jobs.test;
+	expect(job).toBeDefined();
+	expect(job.if).toBeUndefined();
+};
 
 const strictNpmInstall = [
 	'npm',
@@ -190,6 +195,8 @@ const assertCiInstallPolicy = (
 		let versionChecked = false;
 		let hasDryRunPublish = false;
 		let jobHasProductionPublish = false;
+		let linted = false;
+		let tested = false;
 		let requiresInstall = job.steps.some((step) =>
 			step.uses?.startsWith('actions/setup-node@'),
 		);
@@ -273,6 +280,8 @@ const assertCiInstallPolicy = (
 							? matrixRunConditions[command[2]]
 							: undefined,
 					);
+					if (command[2] === 'lint') linted = true;
+					if (command[2] === 'test:run') tested = true;
 					requiresInstall = true;
 					continue;
 				}
@@ -289,6 +298,8 @@ const assertCiInstallPolicy = (
 						hasDryRunPublish = true;
 					} else {
 						expect(tagChecked).toBe(true);
+						expect(linted).toBe(true);
+						expect(tested).toBe(true);
 						expect(command).toEqual([
 							'npm',
 							'publish',
@@ -339,6 +350,10 @@ const assertCiInstallPolicy = (
 					expect(command).toEqual(['npm', 'ci', '--ignore-scripts']);
 					installed = true;
 					hasInstall = true;
+				}
+				if (command[1] === 'ci') {
+					linted = false;
+					tested = false;
 				}
 			}
 		}
@@ -430,6 +445,7 @@ it('runs CI when pull requests become ready or return to draft', () => {
 
 it('keeps draft checks small without dropping full ready, main, or manual checks', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+	assertMainCiJob(workflow);
 	const triggers = workflow.match(/^on:\n(?:[ \t].*\n|\n)*/m)?.[0];
 	expect(triggers).toBeDefined();
 	expect(triggers).toMatch(/^ {4}push:\n {8}branches: \[main\]$/m);
@@ -452,6 +468,23 @@ it('keeps draft checks small without dropping full ready, main, or manual checks
 		"cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
 	);
 });
+
+it('keeps the main CI job unconditional for draft pull requests', () => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/ci.yml', 'utf8'),
+	);
+	workflow.jobs.test.if = workflow.jobs.browser.if;
+	expect(() => assertMainCiJob(stringify(workflow))).toThrow();
+});
+
+it.each(['npm run lint', 'npm run test:run'])(
+	'requires release validation before production publishing: %s',
+	(run) => {
+		const { job, assertPolicy } = publishingFixture();
+		job.steps = job.steps.filter((step) => step.run !== run);
+		expect(assertPolicy).toThrow();
+	},
+);
 
 it('runs lint once and uses coverage instead of a duplicate unit run', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
